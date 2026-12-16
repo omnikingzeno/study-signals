@@ -1,0 +1,255 @@
+/*
+ * Results page: an indication for one person, built from everything saved for their
+ * code on this device. Scoring is in scoring.js. Not a validated test.
+ */
+(function () {
+  'use strict';
+  const SD = window.SD;
+  const { h } = SD.util;
+  const root = document.getElementById('root');
+  const S = SD.scoring;
+
+  const ZONES = {
+    flow: { name: 'Flow', text: 'Strong interest, and the thinking it uses felt easier for you. Deep work here is likely to feel lighter, and curiosity is likely to last.' },
+    stretch: { name: 'Stretch', text: 'Strong interest, but the thinking it uses felt harder for you right now. It is open to you: expect it to take extra effort, and remember that these skills can be practised.' },
+    toolkit: { name: 'Toolkit', text: 'The thinking felt easier, but the topics pulled you less. Treat these strengths as tools you can use in any path, not as a destination.' },
+    lowsignal: { name: 'Low signal right now', text: 'Neither the interest nor the ease stood out. This often changes over the next year or two, so it is not a verdict.' },
+    'pull-led': { name: 'Interest-led', text: 'Strong interest. The thinking it uses felt about the same as your other areas, so interest is the main signal here.' },
+    'ease-led': { name: 'Ease-led', text: 'The thinking it uses felt easier for you, and your interest was about average.' },
+    'pull-low': { name: 'Lower interest', text: 'Its topics pulled you less than your other areas, and the thinking it uses felt about average. Interests can change, so this is worth checking again later.' },
+    'ease-low': { name: 'Felt harder', text: 'The thinking it uses felt harder for you right now, and your interest was about average. These skills can be practised.' },
+    unclear: { name: 'No clear signal', text: 'Your interest and the ease of the thinking were both about your own average.' }
+  };
+
+  const ACCURACY = {
+    higher: 'More right here than in your other areas.',
+    lower: 'Fewer right here than in your other areas.',
+    level: 'About the same as your other areas.',
+    unclear: 'Not enough other areas to compare with yet.'
+  };
+  const EFFORT = {
+    lighter: 'Felt lighter than your other areas.',
+    heavier: 'Felt heavier than your other areas.',
+    usual: 'Felt about as demanding as your other areas.',
+    unknown: 'No effort ratings to compare yet.'
+  };
+  const EASE = {
+    easier: ['Easier for you', 'ease-up'],
+    harder: ['Harder for you right now', 'ease-down'],
+    average: ['About your average', 'ease-mid'],
+    mixed: ['Mixed', 'ease-mid'],
+    unknown: ['Not enough data yet', 'ease-none']
+  };
+  const PULL = { high: 'Clearly high', low: 'Clearly low', middle: 'About average' };
+
+  const pct = function (x) { return Math.round(x * 100) + '%'; };
+  const secs = function (ms) { return Math.round(ms / 1000) + ' s'; };
+  const lensShort = function (id) { return SD.LENSES.find(function (l) { return l.id === id; }).name; };
+
+  function savedCode() {
+    try { return sessionStorage.getItem('sd.resultsCode') || ''; } catch (e) { return ''; }
+  }
+
+  function render(code) {
+    const all = SD.store.list();
+    const input = h('input', { id: 'res-code', type: 'text', autocomplete: 'off', value: code || '', 'aria-label': 'Participant code' });
+    const form = h('form', { class: 'res-form', onsubmit: function (e) {
+      e.preventDefault();
+      const c = input.value.trim();
+      if (!c) return;
+      try { sessionStorage.setItem('sd.resultsCode', c); } catch (err) { /* ignore */ }
+      render(c);
+    } }, h('label', { for: 'res-code' }, 'Your code'), input, h('button', { class: 'primary', type: 'submit' }, 'Show my indication'));
+
+    const head = [
+      h('p', { class: 'eyebrow', text: 'Stream Discovery · prototype' }),
+      h('h1', { text: 'Your indication' }),
+      h('p', { class: 'notice' },
+        h('strong', null, 'An indication, not a verdict. '),
+        'This is an unvalidated prototype with no guarantee of correctness. It compares you only with yourself, never with other people, and it should not be used on its own to choose a stream. Talk it over with your family and teachers.'),
+      form
+    ];
+    if (!code) { show(head, h('p', { class: 'muted' }, 'Enter the code you used in the sessions on this device.')); return; }
+
+    const prof = S.profile(all, code);
+    if (!prof.sessionsUsed.length) {
+      show(head, h('p', { class: 'muted' }, 'No sessions for this code in this browser. If you did them on another device or browser, load your backup file here.'),
+        h('div', { class: 'actions' }, SD.backup.loadControl(function () { render(code); })));
+      return;
+    }
+    show(head,
+      coverage(prof),
+      fitMap(prof),
+      interestSection(prof),
+      thinkingSection(prof),
+      extrasSection(prof),
+      notIncluded(),
+      h('div', { class: 'actions no-print' },
+        h('button', { class: 'secondary', onclick: function () { window.print(); } }, 'Print or save as PDF'),
+        SD.backup.saveButton(function () { return code; }, 'Save a backup file'),
+        SD.backup.loadControl(function () { render(code); }, { label: 'Load a backup file' }),
+        h('a', { class: 'link-btn', href: 'index.html' }, 'Back to the sessions'))
+    );
+  }
+
+  function show() {
+    root.replaceChildren(...Array.from(arguments).flat(Infinity).filter(Boolean));
+  }
+
+  function coverage(prof) {
+    const names = { S1: 'Session 1', S2: 'Session 2', S3: 'Session 3', S4: 'Session 4' };
+    const used = prof.sessionsUsed.map(function (s) { return names[s.plan] + (s.status === 'complete' ? '' : ' (unfinished)'); });
+    return h('section', { class: 'res-section' },
+      h('p', null, 'Based on: ' + used.join(', ') + '.'),
+      prof.complete ? null : h('p', { class: 'muted' }, 'Some sessions are missing or unfinished, so this indication is less certain. The full picture needs all four sessions.'));
+  }
+
+  /* ---------- Four-Zone Fit Map ---------- */
+  function fitMap(prof) {
+    const chip = function (p) { return h('span', { class: 'res-chip' }, p.name); };
+    const inZone = function (z) { return prof.pathways.filter(function (p) { return p.zone === z; }).map(chip); };
+    const quad = function (z, cls) {
+      return h('div', { class: 'res-quad ' + cls }, h('p', { class: 'res-quad-name' }, ZONES[z].name), h('div', { class: 'res-chips' }, inZone(z)));
+    };
+    const between = prof.pathways.filter(function (p) { return ['pull-led', 'ease-led', 'pull-low', 'ease-low', 'unclear'].includes(p.zone); });
+    return h('section', { class: 'res-section' },
+      h('h2', { text: 'Your fit map' }),
+      h('p', { class: 'muted' }, 'Each Class 11 stream is placed by two things, both compared only with your own average: how much its topics pulled you (up the side) and how easy its kind of thinking felt (along the bottom).'),
+      h('div', { class: 'res-map', role: 'group', 'aria-label': 'Fit map' },
+        h('div', { class: 'res-axis-y', 'aria-hidden': 'true' }, h('span', null, 'Pull higher'), h('span', null, 'Pull lower')),
+        h('div', { class: 'res-grid' },
+          quad('stretch', 'q-tl'), quad('flow', 'q-tr'), quad('lowsignal', 'q-bl'), quad('toolkit', 'q-br')),
+        h('div', { class: 'res-axis-x', 'aria-hidden': 'true' }, h('span', null, 'Thinking felt harder'), h('span', null, 'Thinking felt easier'))),
+      between.length ? h('div', { class: 'res-between' }, h('p', { class: 'res-quad-name' }, 'In between'),
+        h('div', { class: 'res-chips' }, between.map(function (p) { return h('span', { class: 'res-chip' }, p.name + ': ' + ZONES[p.zone].name.toLowerCase()); }))) : null,
+      h('div', { class: 'res-cards' }, prof.pathways.map(pathwayCard)));
+  }
+
+  function pathwayCard(p) {
+    const z = ZONES[p.zone];
+    const pullText = p.pull === 'unknown' ? 'No interest data yet.'
+      : 'Interest: ' + p.lenses.map(function (l) { return l.name + ' (' + PULL[l.pull].toLowerCase() + ')'; }).join(', ') + '.';
+    const easeText = p.ease === 'unknown' ? 'Ease: not enough data yet.'
+      : 'Ease of its kind of thinking: ' + ({ high: 'easier than your average', low: 'harder than your average', middle: 'about your average' })[p.ease] + '.';
+    return h('article', { class: 'res-card' },
+      h('h3', null, p.name, ' ', h('span', { class: 'muted small' }, p.note)),
+      h('p', { class: 'res-zone' }, z.name),
+      h('p', null, z.text),
+      h('p', { class: 'small' }, pullText),
+      h('p', { class: 'small' }, easeText),
+      p.spatialSafeguard ? h('p', { class: 'small muted' }, 'Shape puzzles felt harder, but on their own they never count against a stream: spatial skills improve a lot with practice.') : null);
+  }
+
+  /* ---------- interest ---------- */
+  function interestSection(prof) {
+    const it = prof.interest;
+    if (!it) return h('section', { class: 'res-section' }, h('h2', { text: 'What pulls you' }), h('p', { class: 'muted' }, 'No story choices saved yet.'));
+    const even = 1 / SD.LENSES.length;
+    const rows = it.lenses.slice().sort(function (a, b) { return b.share - a.share; });
+    const max = Math.max(0.4, Math.max.apply(null, rows.map(function (l) { return l.share; })) + 0.05);
+    const tip = h('div', { class: 'res-tip', role: 'tooltip', hidden: true });
+    const chart = h('div', { class: 'res-bars' },
+      h('div', { class: 'res-ref', style: 'left: calc(var(--label-w) + (100% - var(--label-w) - var(--value-w)) * ' + (even / max) + ')' },
+        h('span', null, 'Even share ' + pct(even))),
+      rows.map(function (l) {
+        const detail = l.name + ': ' + l.count + ' of ' + it.total + ' files (' + pct(l.share) + ')' +
+          (l.fcNet !== null ? ' · choosing between activities: ' + (l.fcNet > 0 ? '+' : '') + l.fcNet : '');
+        const row = h('div', { class: 'res-bar-row', tabindex: '0', 'aria-label': detail + '. ' + PULL[l.pull] + '.' },
+          h('span', { class: 'res-bar-label' }, l.short, l.pull !== 'middle' ? h('span', { class: 'res-tag' }, PULL[l.pull]) : null),
+          h('span', { class: 'res-bar-track' }, h('span', { class: 'res-bar', style: 'width: ' + (l.share / max * 100) + '%' })),
+          h('span', { class: 'res-bar-value' }, pct(l.share)));
+        const showTip = function () {
+          tip.textContent = detail;
+          tip.hidden = false;
+          tip.style.top = (row.offsetTop - 34) + 'px';
+        };
+        row.addEventListener('mouseenter', showTip);
+        row.addEventListener('focus', showTip);
+        row.addEventListener('mouseleave', function () { tip.hidden = true; });
+        row.addEventListener('blur', function () { tip.hidden = true; });
+        return row;
+      }),
+      tip);
+    const table = h('details', { class: 'res-table' }, h('summary', null, 'Show as a table'),
+      h('div', { class: 'table-wrap' }, h('table', null,
+        h('thead', null, h('tr', null, h('th', null, 'Area'), h('th', null, 'Files opened'), h('th', null, 'Share'),
+          h('th', null, 'Weeks 0–1'), h('th', null, 'Weeks 4–5'), h('th', null, 'Choosing between activities'), h('th', null, 'Reading'))),
+        h('tbody', null, it.lenses.map(function (l) {
+          return h('tr', null, h('td', null, l.name), h('td', { class: 'num' }, String(l.count)), h('td', { class: 'num' }, pct(l.share)),
+            h('td', { class: 'num' }, l.earlyShare === null ? '–' : pct(l.earlyShare)),
+            h('td', { class: 'num' }, l.lateShare === null ? '–' : pct(l.lateShare)),
+            h('td', { class: 'num' }, l.fcNet === null ? '–' : (l.fcNet > 0 ? '+' : '') + l.fcNet),
+            h('td', null, PULL[l.pull]));
+        })))));
+
+    const notes = [];
+    if (!it.anyClear) notes.push('None of the six areas stood out clearly from the others yet. Your interests look broad, or still forming.');
+    if (it.durability) {
+      const d = it.durability;
+      notes.push(d.held
+        ? 'Your strongest pull, ' + d.lens.name + ', held steady: it was above an even share both in weeks 0–1 (' + pct(d.earlyShare) + ') and in the new stories of weeks 4–5 (' + pct(d.lateShare) + ').'
+        : 'Your strongest pull, ' + d.lens.name + ', was not above an even share in both periods (weeks 0–1: ' + pct(d.earlyShare) + ', weeks 4–5: ' + pct(d.lateShare) + '), so this interest may still be forming.');
+    }
+    const ps = it.persistence;
+    if (ps) {
+      const c = ps.counts;
+      notes.push('In Session 3, puzzles were dressed in your top topic (' + lensShort(ps.high) + ') or your lowest (' + lensShort(ps.low) + '). ' +
+        'You accepted ' + c.high.accepted + ' of ' + c.high.offered + ' bonus offers in the top topic and ' + c.low.accepted + ' of ' + c.low.offered + ' in the lowest. ' +
+        'In free time you spent ' + secs(c.high.freeMs) + ' on top-topic puzzles and ' + secs(c.low.freeMs) + ' on lowest-topic puzzles.');
+    }
+    return h('section', { class: 'res-section' },
+      h('h2', { text: 'What pulls you' }),
+      h('p', { class: 'muted' }, 'In the investigation stories you chose which files to open. This shows the share of your choices in each area. Every file was equally useful, so your choices show curiosity, not skill. An area is marked only when it clearly differs from an even share.'),
+      chart, table,
+      notes.map(function (n) { return h('p', null, n); }));
+  }
+
+  /* ---------- thinking ---------- */
+  function thinkingSection(prof) {
+    const t = prof.thinking;
+    const byId = {};
+    t.areas.forEach(function (a) { byId[a.id] = a; });
+    return h('section', { class: 'res-section' },
+      h('h2', { text: 'How the thinking felt' }),
+      h('p', { class: 'muted' }, 'Each area is compared only with your own average across the five. An area is marked higher or lower only when the difference is bigger than chance could explain. The tasks may differ in difficulty, so treat small differences with care. There is no overall score.'),
+      t.balanced ? h('p', { class: 'res-balanced' }, h('strong', null, 'Balanced thinking profile. '),
+        'None of your five areas stood out from your own average by more than chance. This is a common and positive result: your choice can rest mostly on what interests you.') : null,
+      h('div', { class: 'res-areas' }, S.AREAS.map(function (meta) {
+        const a = byId[meta.id];
+        const ease = EASE[a.ease];
+        return h('article', { class: 'res-area' },
+          h('h3', null, meta.long),
+          h('p', { class: 'res-ease ' + ease[1] }, ease[0]),
+          h('p', { class: 'small' }, a.enough ? ACCURACY[a.accuracy] : 'Not enough answers yet (' + a.n + ' of ' + S.constants.MIN_ITEMS + ' needed).'),
+          h('p', { class: 'small' }, EFFORT[a.effortFeel]),
+          h('p', { class: 'small muted' }, (a.enough ? 'Based on ' + a.n + ' answers. ' : '') + 'Used in: ' + meta.subjects + '.'),
+          meta.id === 'spatial' ? h('p', { class: 'small muted' }, 'Spatial skills improve a lot with practice.') : null);
+      })));
+  }
+
+  function extrasSection(prof) {
+    const x = prof.extras;
+    const items = [];
+    if (x.hints) {
+      items.push('Pattern puzzles with hints: you solved ' + x.hints.firstTry + ' of ' + x.hints.total + ' at the first try and ' + x.hints.afterHint +
+        ' more after a hint. You chose to try again ' + x.hints.retries + (x.hints.retries === 1 ? ' time' : ' times') + ' and skipped ' + x.hints.skipped + '.');
+    }
+    if (x.clues) {
+      items.push('In the clue rounds you gathered about ' + x.clues.mean.toFixed(1) + ' of 10 clues before deciding. Neither gathering more nor deciding sooner is better: it is a style.');
+    }
+    if (!items.length) return null;
+    return h('section', { class: 'res-section' }, h('h2', { text: 'How you work' }), items.map(function (t) { return h('p', null, t); }));
+  }
+
+  function notIncluded() {
+    return h('section', { class: 'res-section' },
+      h('h2', { text: 'What this does not include' }),
+      h('ul', null,
+        h('li', null, 'No overall score or IQ-style number.'),
+        h('li', null, 'No comparison with other people: there are no norms yet.'),
+        h('li', null, 'Your open-problem answers, creative tasks and "what do you like doing?" ratings are not scored.'),
+        h('li', null, 'Marks, teachers’ views, careers information and practical things like school options, which all matter for a real choice.')));
+  }
+
+  render(savedCode());
+})();
