@@ -2,6 +2,8 @@
 
 A personal, non-commercial project. **No guarantee of correctness.** This is a testing website that gives a person an **indication** about themselves. It is not a validated assessment, and its results should not be used on their own to choose a stream.
 
+**Try it:** https://omnikingzeno.github.io/stream-discovery/ (answers are saved only in your own browser).
+
 ## What it does
 
 All four sessions from the project's pilot protocol (Part A4), in protocol order. The design documents (the concept spec, the pilot protocol and a psychometric review) are not published in this repository; references such as "Spec §3A" point to them. On the start screen, the student enters a participant code (no names), picks the session, and ticks the agreement box. Results are on a separate page (see "The indication" below).
