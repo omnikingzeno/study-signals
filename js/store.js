@@ -8,6 +8,8 @@ SD.store = (function () {
   'use strict';
   const KEY_LIST = 'sd.sessions.v1';
   const KEY_CURRENT = 'sd.current.v1';
+  const KEY_PERSON = 'sd.person.v1';
+  const ID_PATTERN = /^[A-Za-z0-9-]{1,20}$/;
 
   function read(key, fallback) {
     try {
@@ -51,6 +53,39 @@ SD.store = (function () {
   function clearAll() {
     localStorage.removeItem(KEY_LIST);
     localStorage.removeItem(KEY_CURRENT);
+    localStorage.removeItem(KEY_PERSON);
+  }
+
+  /* ---------- the person using this browser ---------- */
+
+  /*
+   * The prototype assumes one person per browser. They never see or type an ID: one is
+   * made on the first visit and kept here. Sessions store it as participantCode, so data
+   * saved before IDs were automatic (when people typed a code) keeps working: the code
+   * of the most recent session is adopted.
+   */
+  function newId() {
+    const chars = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    return 'P-' + Array.from(bytes, function (b) { return chars[b % chars.length]; }).join('');
+  }
+
+  function personId() {
+    let id = null;
+    try { id = localStorage.getItem(KEY_PERSON); } catch (e) { /* storage blocked */ }
+    if (id && ID_PATTERN.test(id)) return id;
+    const latest = list().concat(getCurrent() || []).filter(function (s) { return ID_PATTERN.test(String(s.participantCode)); })
+      .sort(function (a, b) { return Date.parse(a.startedAt) - Date.parse(b.startedAt); }).pop();
+    id = latest ? String(latest.participantCode) : newId();
+    localStorage.setItem(KEY_PERSON, id);
+    return id;
+  }
+
+  /* Saved sessions that belong to the person using this browser. */
+  function mine() {
+    const id = personId();
+    return list().filter(function (s) { return sameCode(s.participantCode, id); });
   }
 
   /* ---------- per-person backup file ---------- */
@@ -59,8 +94,9 @@ SD.store = (function () {
   const PLANS = ['S1', 'S2', 'S3', 'S4', 'S1_PROTO'];
   const sameCode = function (a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); };
 
-  /* Everything saved on this device for one code. */
+  /* Everything saved on this device for one person (by default, the person using this browser). */
   function backupFor(code) {
+    code = code || personId();
     const sessions = list().filter(function (s) { return sameCode(s.participantCode, code); });
     return { format: BACKUP_FORMAT, version: 1, code: code, exportedAt: new Date().toISOString(), sessions: sessions };
   }
@@ -75,15 +111,22 @@ SD.store = (function () {
   }
 
   /*
-   * Add the sessions in a backup to this device. A session already here (same id) is
+   * Add the sessions in a backup to this device. With options.asPerson, the sessions become
+   * the browser's own person's (one person per browser): their ID is replaced by this
+   * browser's, and the ID they had is kept as importedFromCode. Without it (the researcher
+   * page), each session keeps its own ID. A session already here (same id) is
    * replaced only when the backup's copy is further along: complete where this one is
    * not, or with more parts done. Nothing is ever deleted.
    */
-  function restore(backup) {
+  function restore(backup, options) {
+    const asPerson = options && options.asPerson ? personId() : null;
     if (!backup || backup.format !== BACKUP_FORMAT || !Array.isArray(backup.sessions)) {
       throw new Error('This file is not a Stream Discovery backup.');
     }
-    const incoming = backup.sessions.filter(validSession);
+    const incoming = backup.sessions.filter(validSession).map(function (s) {
+      if (!asPerson || sameCode(s.participantCode, asPerson)) return s;
+      return Object.assign({}, s, { participantCode: asPerson, importedFromCode: s.importedFromCode || s.participantCode });
+    });
     if (!incoming.length) throw new Error('This backup has no sessions in it that can be read.');
     const all = list();
     const result = { added: 0, updated: 0, unchanged: 0, skipped: backup.sessions.length - incoming.length, codes: [] };
@@ -101,5 +144,5 @@ SD.store = (function () {
     return result;
   }
 
-  return { list, getCurrent, saveCurrent, finishCurrent, recoverAbandoned, clearAll, backupFor, restore };
+  return { list, getCurrent, saveCurrent, finishCurrent, recoverAbandoned, clearAll, personId, mine, backupFor, restore };
 })();

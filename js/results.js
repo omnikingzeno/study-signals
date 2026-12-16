@@ -1,6 +1,6 @@
 /*
  * Results page: an indication for one person, built from everything saved for their
- * code on this device. Scoring is in scoring.js. Not a validated test.
+ * person in this browser. Scoring is in scoring.js. Not a validated test.
  */
 (function () {
   'use strict';
@@ -46,35 +46,24 @@
   const secs = function (ms) { return Math.round(ms / 1000) + ' s'; };
   const lensShort = function (id) { return SD.LENSES.find(function (l) { return l.id === id; }).name; };
 
-  function savedCode() {
-    try { return sessionStorage.getItem('sd.resultsCode') || ''; } catch (e) { return ''; }
-  }
-
-  function render(code) {
+  function render() {
     const all = SD.store.list();
-    const input = h('input', { id: 'res-code', type: 'text', autocomplete: 'off', value: code || '', 'aria-label': 'Participant code' });
-    const form = h('form', { class: 'res-form', onsubmit: function (e) {
-      e.preventDefault();
-      const c = input.value.trim();
-      if (!c) return;
-      try { sessionStorage.setItem('sd.resultsCode', c); } catch (err) { /* ignore */ }
-      render(c);
-    } }, h('label', { for: 'res-code' }, 'Your code'), input, h('button', { class: 'primary', type: 'submit' }, 'Show my indication'));
+    const code = SD.store.personId();
 
     const head = [
       h('p', { class: 'eyebrow', text: 'Stream Discovery · prototype' }),
       h('h1', { text: 'Your indication' }),
       h('p', { class: 'notice' },
         h('strong', null, 'An indication, not a verdict. '),
-        'This is an unvalidated prototype with no guarantee of correctness. It compares you only with yourself, never with other people, and it should not be used on its own to choose a stream. Talk it over with your family and teachers.'),
-      form
+        'This is an unvalidated prototype with no guarantee of correctness. It compares you only with yourself, never with other people, and it should not be used on its own to choose a stream. Talk it over with your family and teachers.')
     ];
-    if (!code) { show(head, h('p', { class: 'muted' }, 'Enter the code you used in the sessions on this device.')); return; }
 
     const prof = S.profile(all, code);
     if (!prof.sessionsUsed.length) {
-      show(head, h('p', { class: 'muted' }, 'No sessions for this code in this browser. If you did them on another device or browser, load your backup file here.'),
-        h('div', { class: 'actions' }, SD.backup.loadControl(function () { render(code); })));
+      show(head, h('p', { class: 'muted' }, 'You have not done any sessions in this browser yet. If you did them on another device or browser, load your backup file here.'),
+        h('div', { class: 'actions' },
+          h('a', { class: 'link-btn', href: 'index.html' }, 'Go to the sessions'),
+          SD.backup.loadControl(render, { asPerson: true })));
       return;
     }
     show(head,
@@ -86,8 +75,8 @@
       notIncluded(),
       h('div', { class: 'actions no-print' },
         h('button', { class: 'secondary', onclick: function () { window.print(); } }, 'Print or save as PDF'),
-        SD.backup.saveButton(function () { return code; }, 'Save a backup file'),
-        SD.backup.loadControl(function () { render(code); }, { label: 'Load a backup file' }),
+        SD.backup.saveButton('Save a backup file'),
+        SD.backup.loadControl(render, { asPerson: true, label: 'Load a backup file' }),
         h('a', { class: 'link-btn', href: 'index.html' }, 'Back to the sessions'))
     );
   }
@@ -251,5 +240,5 @@
         h('li', null, 'Marks, teachers’ views, careers information and practical things like school options, which all matter for a real choice.')));
   }
 
-  render(savedCode());
+  render();
 })();

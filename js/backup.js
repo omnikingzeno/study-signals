@@ -12,33 +12,30 @@ SD.backup = (function () {
 
   function today() { return new Date().toISOString().slice(0, 10); }
 
-  /* Download a backup of everything saved for this code. Returns how many sessions it held. */
-  function save(code) {
-    const data = SD.store.backupFor(code);
+  /* Download a backup of everything this browser's person has done. Returns how many sessions it held. */
+  function save() {
+    const data = SD.store.backupFor();
     if (!data.sessions.length) return 0;
-    const safe = String(code).replace(/[^A-Za-z0-9-]/g, '');
-    download('stream-discovery-backup-' + safe + '-' + today() + '.json', JSON.stringify(data), 'application/json');
+    download('stream-discovery-backup-' + today() + '.json', JSON.stringify(data), 'application/json');
     return data.sessions.length;
   }
 
-  function saveButton(getCode, label) {
+  function saveButton(label) {
     const status = h('span', { class: 'muted small backup-status', 'aria-live': 'polite' });
     const btn = h('button', { class: 'secondary', type: 'button', onclick: function () {
-      const code = getCode();
-      if (!code) { status.textContent = 'Enter your code first.'; return; }
-      const n = save(code);
-      status.textContent = n ? 'Saved a backup of ' + n + (n === 1 ? ' session.' : ' sessions.') : 'Nothing is saved for this code on this device yet.';
+      const n = save();
+      status.textContent = n ? 'Saved a backup of ' + n + (n === 1 ? ' session.' : ' sessions.') : 'Nothing is saved in this browser yet.';
     } }, label || 'Save a backup file');
     return h('span', { class: 'backup-control' }, btn, status);
   }
 
-  function describe(r) {
+  function describe(r, asPerson) {
     const parts = [];
     if (r.added) parts.push(r.added + (r.added === 1 ? ' session added' : ' sessions added'));
     if (r.updated) parts.push(r.updated + ' updated');
     if (r.unchanged) parts.push(r.unchanged + ' already here');
     if (r.skipped) parts.push(r.skipped + ' could not be read');
-    return 'Loaded the backup for ' + r.codes.join(', ') + ': ' + parts.join(', ') + '.';
+    return (asPerson ? 'Loaded your backup: ' : 'Loaded the backup for ' + r.codes.join(', ') + ': ') + parts.join(', ') + '.';
   }
 
   /* A message waiting for the control that a page redraw creates (see loadControl). */
@@ -46,6 +43,7 @@ SD.backup = (function () {
 
   /*
    * A button that opens a file picker and merges the chosen backup(s) into this device.
+   * options.asPerson: the sessions become this browser's person's (start and results pages).
    * onDone runs once, after all files are read, and only if something loaded. If it redraws
    * the page, the new control shows the message.
    */
@@ -68,9 +66,9 @@ SD.backup = (function () {
           if (file.size > MAX_BYTES) throw new Error('This file is too large to be a backup.');
           let data;
           try { data = JSON.parse(await file.text()); } catch (e) { throw new Error('This file is not a Stream Discovery backup.'); }
-          const r = SD.store.restore(data);
+          const r = SD.store.restore(data, { asPerson: !!options.asPerson });
           anyLoaded = true;
-          messages.push((files.length > 1 ? file.name + ': ' : '') + describe(r));
+          messages.push((files.length > 1 ? file.name + ': ' : '') + describe(r, options.asPerson));
         } catch (e) {
           messages.push((files.length > 1 ? file.name + ': ' : '') + e.message);
         }

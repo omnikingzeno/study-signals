@@ -149,7 +149,7 @@
     return box;
   }
 
-  /* The latest Session 2 open-problem answer for this code on this device. */
+  /* The latest Session 2 open-problem answer saved in this browser for this person. */
   function earlierIncubation(code) {
     let best = null;
     SD.store.list().forEach(function (s) {
@@ -496,7 +496,7 @@
       const system = SD.MEMORY[spec.system];
       const studyId = 'study-' + spec.system;
       /* Same-session recall uses this session's reading time; 1-week recall looks for the
-         student's earlier session saved on this device (same participant code). */
+         student's earlier session saved in this browser. */
       const studiedAt = spec.since === 'previous-session'
         ? earlierStudyMs(session.participantCode, studyId)
         : endedAtMs(studyId);
@@ -669,7 +669,7 @@
       const box = h('textarea', { class: 'answer-box', rows: '9', placeholder: problem.placeholder, 'aria-label': 'Your ideas' });
       let earlierView = null, thoughtQuestion = null;
       if (spec.revisit) {
-        /* Session 4: the same problem again. Start from this code's Session 2 answer on this device, if any. */
+        /* Session 4: the same problem again. Start from this person's Session 2 answer in this browser, if any. */
         const earlier = earlierIncubation(session.participantCode);
         data.revisit = true;
         data.earlierSource = earlier ? 'earlier-session-this-device' : 'none-this-device';
@@ -1440,7 +1440,6 @@
     },
 
     end: function (spec, ctx) {
-      const code = session.participantCode;
       session.status = 'complete';
       session.endedAt = iso();
       ctx.finish('complete');
@@ -1455,12 +1454,10 @@
           h('p', { class: 'small' }, h('strong', null, 'Save a backup. '),
             plan.final ? 'Keep a copy of your answers in a file, in case this browser’s data is cleared.'
               : 'If you might do the next session on a different device or browser, or if this browser’s data might be cleared, save a backup file now and load it at the start of the next session.'),
-          SD.backup.saveButton(function () { return code; }, 'Save a backup file')),
+          SD.backup.saveButton('Save a backup file')),
         h('div', { class: 'actions' },
-          h('button', { class: plan.final ? 'primary' : 'secondary', onclick: function () {
-            try { sessionStorage.setItem('sd.resultsCode', code); } catch (e) { /* private mode: the page asks for the code */ }
-            location.href = 'results.html';
-          } }, plan.final ? 'See your indication' : 'See your indication so far'),
+          h('button', { class: plan.final ? 'primary' : 'secondary', onclick: function () { location.href = 'results.html'; } },
+            plan.final ? 'See your indication' : 'See your indication so far'),
           h('button', { class: 'secondary', onclick: startScreen }, 'Back to the start'))
       );
     }
@@ -1468,7 +1465,8 @@
 
   /* ---------- start screen ---------- */
 
-  function startSession(code, planId) {
+  function startSession(planId) {
+    const code = SD.store.personId();
     plan = SD.PLANS[planId];
     const wrappers = plan.wrappers ? computeWrappers(code) : null;
     session = {
@@ -1488,62 +1486,103 @@
     runPlan(0);
   }
 
+  /* Suggested days after the previous session (protocol: weeks 0, 1, 2 and 4–5). */
+  const GAP_DAYS = { S2: 7, S3: 7, S4: 14 };
+  const GAP_REASON = {
+    S2: 'it checks what you remember after about a week',
+    S3: 'the sessions are spread out on purpose',
+    S4: 'it checks which interests last over several weeks'
+  };
+  const planOf = function (s) { return s.plan === 'S1_PROTO' ? 'S1' : s.plan; };
+  const shortDate = function (t) { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+
   function startScreen() {
     const abandoned = SD.store.recoverAbandoned();
-    const code = h('input', { id: 'code', type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: '20', placeholder: 'e.g. S1-014' });
+    const mine = SD.store.mine();
+    const doneOf = function (id) {
+      return mine.filter(function (s) { return planOf(s) === id && s.status === 'complete'; })
+        .sort(function (a, b) { return Date.parse(a.startedAt) - Date.parse(b.startedAt); }).pop() || null;
+    };
+    const completed = PLAN_IDS.filter(doneOf);
+    const nextId = PLAN_IDS.find(function (id) { return !doneOf(id); }) || null;
+    const requested = params.get('session') ? 'S' + params.get('session') : null;
+    let chosen = PLAN_IDS.includes(requested) ? requested : (nextId || 'S1');
+
     const agree = h('input', { id: 'agree', type: 'checkbox' });
-    const startBtn = h('button', { class: 'primary', disabled: true }, 'Start session');
-    const requested = 'S' + (params.get('session') || '1');
-    let chosen = PLAN_IDS.includes(requested) ? requested : 'S1';
+    const startBtn = h('button', { class: 'primary', disabled: true });
+    const hint = h('p', { class: 'muted small', 'aria-live': 'polite' });
     const radios = PLAN_IDS.map(function (id) {
       const input = h('input', { type: 'radio', name: 'plan', value: id, checked: id === chosen });
       input.addEventListener('change', function () { chosen = id; update(); });
-      return h('label', { class: 'check' }, input, h('span', null, sessionName(SD.PLANS[id]) + ' (' + PLAN_WEEKS[id] + ')'));
+      const done = doneOf(id);
+      return h('label', { class: 'check' }, input, h('span', null,
+        sessionName(SD.PLANS[id]) + ' (' + PLAN_WEEKS[id] + ')' + (done ? ' · done ' + shortDate(done.endedAt || done.startedAt) : '')));
     });
-    const hint = h('p', { class: 'muted small', 'aria-live': 'polite' });
+    const pickRadios = h('fieldset', { class: 'plan-pick' }, h('legend', { class: 'visually-hidden' }, 'Which session?'), radios);
 
-    const valid = function () { return /^[A-Za-z0-9-]{2,20}$/.test(code.value.trim()) && agree.checked; };
     function update() {
-      startBtn.disabled = !valid();
-      const c = code.value.trim().toLowerCase();
-      hint.textContent = '';
-      if (!c) return;
-      const done = SD.store.list().filter(function (s) { return String(s.participantCode).toLowerCase() === c; })
-        .map(function (s) { return (s.plan === 'S1_PROTO' ? 'S1' : s.plan) + (s.status === 'complete' ? '' : ' (unfinished)'); });
-      if (done.length) hint.textContent = 'On this device, this code has already done: ' + done.join(', ') + '.';
+      startBtn.textContent = 'Start ' + sessionName(SD.PLANS[chosen]);
+      startBtn.disabled = !agree.checked;
+      const has = function (id) { return !!doneOf(id) || mine.some(function (s) { return planOf(s) === id; }); };
       const elsewhere = ' If you did it on another device or browser, load your backup file below.';
-      if (chosen === 'S2' && !done.some(function (d) { return d.indexOf('S1') === 0; })) {
-        hint.textContent = 'No Session 1 for this code on this device. That is fine: the time since Session 1 will be saved as unknown.' + elsewhere;
+      let text = '';
+      if (doneOf(chosen)) text = 'You have already done ' + sessionName(SD.PLANS[chosen]) + '. Doing it again adds a second copy; your indication uses the most recent one.';
+      else if (chosen === 'S2' && !has('S1')) text = 'Session 1 is not saved in this browser. That is fine: the time since Session 1 will be saved as unknown.' + elsewhere;
+      else if (chosen === 'S3' && !has('S1') && !has('S2')) text = 'Sessions 1–2 are not saved in this browser. Session 3 will still run, but its puzzle topics will be picked at random.' + elsewhere.replace('did it', 'did them');
+      else if (chosen === 'S4' && !has('S2')) text = 'Session 2 is not saved in this browser. Session 4 will still run, but the open problem will start from a blank page.' + elsewhere;
+      else {
+        const prevId = PLAN_IDS[PLAN_IDS.indexOf(chosen) - 1];
+        const prev = prevId ? doneOf(prevId) : null;
+        if (prev && GAP_DAYS[chosen]) {
+          const days = Math.floor((Date.now() - Date.parse(prev.endedAt || prev.startedAt)) / 86400000);
+          if (days < GAP_DAYS[chosen]) {
+            text = sessionName(SD.PLANS[chosen]) + ' is meant for about ' + (GAP_DAYS[chosen] === 7 ? 'a week' : 'two weeks') + ' after ' +
+              sessionName(SD.PLANS[prevId]) + ', because ' + GAP_REASON[chosen] + '. It has been ' +
+              (days === 0 ? 'less than a day' : days + (days === 1 ? ' day' : ' days')) + '. You can start now, but waiting gives a truer result.';
+          }
+        }
       }
-      if (chosen === 'S3' && !done.some(function (d) { return d.indexOf('S1') === 0 || d.indexOf('S2') === 0; })) {
-        hint.textContent = 'No Sessions 1–2 for this code on this device. Session 3 will still run, but its puzzle topics will be picked at random.' + elsewhere.replace('did it', 'did them');
-      }
-      if (chosen === 'S4' && !done.some(function (d) { return d.indexOf('S2') === 0; })) {
-        hint.textContent = 'No Session 2 for this code on this device. Session 4 will still run, but the open problem will start from a blank page.' + elsewhere;
-      }
+      hint.textContent = text;
     }
-    code.addEventListener('input', update);
     agree.addEventListener('change', update);
-    startBtn.addEventListener('click', function () { if (valid()) startSession(code.value.trim(), chosen); });
+    startBtn.addEventListener('click', function () { if (agree.checked) startSession(chosen); });
+    const agreeRow = h('label', { class: 'check' }, agree, h('span', null, 'I agree to take part, and my parent or guardian knows I am doing this.'));
+
+    let welcome;
+    if (!mine.length) {
+      welcome = [h('p', null, 'There are four sessions, spread over about five weeks. Each takes about 45 minutes. Start with Session 1; this browser remembers your progress, so there is nothing to sign up for or remember.')];
+    } else if (nextId) {
+      welcome = [
+        h('p', null, h('strong', null, 'Welcome back. '), completed.length
+          ? 'You have done ' + completed.map(function (id) { return sessionName(SD.PLANS[id]) + ' (' + shortDate(doneOf(id).endedAt || doneOf(id).startedAt) + ')'; }).join(', ') + '. '
+          : 'You started a session earlier but did not finish it. ',
+          'Next is ' + sessionName(SD.PLANS[nextId]) + ' (' + PLAN_WEEKS[nextId] + ').')
+      ];
+    } else {
+      welcome = [
+        h('p', null, h('strong', null, 'You have done all four sessions. '), 'Your indication is ready.'),
+        h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: function () { location.href = 'results.html'; } }, 'See your indication'))
+      ];
+    }
 
     show(
       h('p', { class: 'eyebrow', text: 'Prototype · not a real assessment' }),
       h('h1', { text: 'Stream Discovery' }),
       h('p', null, 'This is a prototype of all four sessions. At the end it gives you an indication, not a verdict, and it comes with no guarantee of correctness.'),
       abandoned ? h('p', { class: 'notice' }, 'An unfinished session from earlier was saved as incomplete.') : null,
-      h('label', { for: 'code', class: 'field-label' }, 'Participant code'),
-      h('p', { class: 'muted small' }, 'Use the code you were given: 2–20 letters, numbers or dashes. Please do not type your name.'),
-      code,
-      h('fieldset', { class: 'plan-pick' }, h('legend', { class: 'field-label' }, 'Which session?'), radios),
-      hint,
-      h('label', { class: 'check' }, agree, h('span', null, 'I agree to take part, and my parent or guardian knows I am doing this.')),
-      h('div', { class: 'actions' }, startBtn),
+      welcome,
+      nextId
+        ? [h('details', { class: 'plan-other', open: chosen !== nextId && !!requested }, h('summary', null, 'Choose a different session'), pickRadios),
+           hint, agreeRow, h('div', { class: 'actions' }, startBtn)]
+        : h('details', { class: 'plan-other', open: !!requested }, h('summary', null, 'Do a session again'),
+            pickRadios, hint, agreeRow, h('div', { class: 'actions' }, startBtn)),
       h('div', { class: 'backup-box' },
         h('p', { class: 'small' }, h('strong', null, 'Continuing on a different device or browser? '),
-          'Load the backup file you saved at the end of your last session, so this session can link to your earlier ones.'),
-        SD.backup.loadControl(update)),
+          'Load the backup file you saved at the end of your last session, and this browser picks up where you left off.'),
+        SD.backup.loadControl(startScreen, { asPerson: true })),
       h('p', { class: 'footer-links' }, h('a', { href: 'results.html' }, 'See your indication'), ' · ', h('a', { href: 'researcher.html' }, 'Researcher: view and export saved data'))
     );
+    update();
   }
 
   window.addEventListener('beforeunload', function (event) {

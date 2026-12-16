@@ -323,7 +323,7 @@
           h('table', null,
             h('thead', null,
               h('tr', null,
-                h('th', { rowspan: '2' }, 'Code'),
+                h('th', { rowspan: '2', title: 'Made automatically for each browser; nobody types it' }, 'Person ID'),
                 h('th', { rowspan: '2' }, 'Session'),
                 h('th', { rowspan: '2' }, 'Started'),
                 h('th', { rowspan: '2' }, 'Status'),

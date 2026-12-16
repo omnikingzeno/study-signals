@@ -6,7 +6,7 @@ A personal, non-commercial project. **No guarantee of correctness.** This is a t
 
 ## What it does
 
-All four sessions from the project's pilot protocol (Part A4), in protocol order. The design documents (the concept spec, the pilot protocol and a psychometric review) are not published in this repository; references such as "Spec §3A" point to them. On the start screen, the student enters a participant code (no names), picks the session, and ticks the agreement box. Results are on a separate page (see "The indication" below).
+All four sessions from the project's pilot protocol (Part A4), in protocol order. The design documents (the concept spec, the pilot protocol and a psychometric review) are not published in this repository; references such as "Spec §3A" point to them. There is nothing to sign up for and no code to type. On the first visit the browser makes a random ID (such as `P-K7QM4PXZ`) and remembers it, so later visits say "Welcome back" and suggest the next session. The prototype assumes **one person per browser**. The start screen also notes when a session comes sooner than the protocol's spacing (one week for Sessions 2 and 3, two weeks for Session 4); it does not block starting. Results are on a separate page (see "The indication" below).
 
 ### Session 1 (week 0)
 
@@ -73,7 +73,7 @@ Effort ratings (Paas 9-point scale) follow the main parts of each session.
 
 ### Notes on Session 2 measures
 
-* **1-week recall delay.** The app looks for the same participant code's Session 1 on this device and saves the exact time since the student read M1 and M2. If Session 1 was done on another device, the delay is saved as unknown. The start screen says which case applies.
+* **1-week recall delay.** The app looks for this person's Session 1 in the same browser and saves the exact time since the student read M1 and M2. If Session 1 was done on another device, the delay is saved as unknown. The start screen says which case applies.
 * **Forced choice.** 36 statements, 6 per lens. Every lens appears in 6 groups, and every pair of lenses appears together 2 or 3 times. All statements are positive, so (per Spec §3E) results can only be compared within one student, never between students. The researcher page shows raw "most minus least" counts per lens. These are not scores.
 * **Judgment.**
   * The conversation items have answer keys.
@@ -85,7 +85,7 @@ Effort ratings (Paas 9-point scale) follow the main parts of each session.
 
 * **Topic wrappers (friction).** Each topic-wrapped puzzle has the same logic in either of two topics: the student's **highest-pull** and **lowest-pull** lens.
   * In this prototype, pull is a **simple raw tally** from Sessions 1–2 on this device: files opened, plus forced-choice "most" minus "least". The spec's subset-choice model is not built yet. Ties are broken at random.
-  * With no earlier data for the code, the two lenses are picked at random, and the session saves `random-no-earlier-data`.
+  * With no earlier data in this browser, the two lenses are picked at random, and the session saves `random-no-earlier-data`.
   * Topics alternate by item. Counterbalancing pattern A starts with the high lens and pattern B with the low lens; the pattern is random and saved.
   * The pattern puzzles (dynamic assessment) are wrapped the same way, through the context line above each series.
 * **Persistence, split by topic.** Three behaviours are saved with the topic they happened in:
@@ -116,7 +116,7 @@ The shape items are generated from a fixed seed in `js/spatial.js`, so each form
 
 ## The indication (results page)
 
-`results.html` shows an indication for one code, built from every session saved for it on this device. It opens from the button at the end of each session, or from the start screen; the code is passed in the browser's session storage, not the address bar. The scoring is in `js/scoring.js`; it follows the spec's reporting rules (Spec §3A, §7B) as far as a prototype without norms can.
+`results.html` shows the indication for the person using this browser, built from every session they saved in it. It opens from the button at the end of each session, or from the start screen. The scoring is in `js/scoring.js`; it follows the spec's reporting rules (Spec §3A, §7B) as far as a prototype without norms can.
 
 * **Within-person only.** Each thinking area is compared with the person's own average across the five, and each interest lens with their own other lenses. There are no norms, so nobody is compared with anyone else.
 * **Thinking areas** (logic, memory, shapes, judgment, systems):
@@ -162,9 +162,10 @@ Sessions are saved in the browser's local storage **on this device only**. Nothi
 
 Each person can carry their own sessions in a file:
 
-* **Save:** the end screen of every session, and the results page, have **Save a backup file**. It downloads `stream-discovery-backup-<code>-<date>.json` with every session saved for that code in this browser. The file is made in the browser; nothing is uploaded.
+* **Save:** the end screen of every session, and the results page, have **Save a backup file**. It downloads `stream-discovery-backup-<date>.json` with every session this person saved in this browser. The file is made in the browser; nothing is uploaded.
 * **Load:** the start screen and the results page have **Load a backup file**; the researcher page has **Load backup files**, which takes several files at once (one per person).
 * **Merging:** loading adds sessions to what is already here and never deletes anything.
+  * On the start screen and results page, the loaded sessions become this browser's person (one person per browser); the ID they had is kept in the session as `importedFromCode`. The researcher page keeps each file's own ID, so several people stay separate there.
   * A session already present (same id) is replaced only if the file's copy is further along: complete where this one is unfinished, or with more parts done.
   * Loading the same file twice changes nothing.
   * Files that are not backups, and sessions in them that fail basic checks, are skipped with a message.

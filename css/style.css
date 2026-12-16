@@ -353,6 +353,11 @@ input[type="text"] {
 .plan-pick legend { padding: 0; }
 .plan-pick .check { margin-top: 8px; }
 
+.plan-other { margin: 8px 0 4px; }
+.plan-other summary { cursor: pointer; color: var(--accent); font-size: 0.95rem; }
+.plan-other .plan-pick { margin-top: 4px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
 .link-btn {
   background: none;
   border: none;
