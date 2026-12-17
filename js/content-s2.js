@@ -15,7 +15,7 @@ window.SD = window.SD || {};
     {
       id: 'forest',
       title: 'Elephants in the fields',
-      premise: 'Around the village of Kadugudi, the forest is shrinking. Elephants now walk into the fields at night, and farmers are losing whole crops. Nobody wants the elephants harmed.',
+      premise: 'Around one farming village, the forest is shrinking. Elephants now walk into the fields at night, and farmers are losing whole crops. Nobody wants the elephants harmed.',
       dossiers: [
         { lens: 'PSE', teaser: 'Sensor trial: can cheap motion sensors warn farmers before elephants reach the fields?',
           detail: 'A test line of 20 sensors along the forest edge sent alerts to phones, but rain and cattle set off false alarms. How could the system tell an elephant from a cow?' },
@@ -34,7 +34,7 @@ window.SD = window.SD || {};
     {
       id: 'traffic',
       title: 'Stuck in traffic',
-      premise: 'In the city of Kalinagar, a 10-kilometre trip to work now takes over an hour. Buses are crowded, roads are jammed, and the city has asked for fresh ideas.',
+      premise: 'In one fast-growing city, a 10-kilometre trip to work now takes over an hour. Buses are crowded, roads are jammed, and the city has asked for fresh ideas.',
       dossiers: [
         { lens: 'PSE', teaser: 'Signal timing data: why three junctions cause half of the morning jam.',
           detail: 'Traffic lights at three junctions run on fixed timers set years ago. Could signals that respond to the actual traffic cut waiting time?' },
@@ -53,7 +53,7 @@ window.SD = window.SD || {};
     {
       id: 'festival',
       title: 'Too many visitors',
-      premise: 'The temple town of Devgiri hosts a festival every year. Ten years ago, 50,000 people came. This year, half a million are expected, and the town is not ready.',
+      premise: 'A small temple town hosts a festival every year. Ten years ago, 50,000 people came. This year, half a million are expected, and the town is not ready.',
       dossiers: [
         { lens: 'PSE', teaser: 'Crowd-flow models: where people get dangerously packed on the narrow bridge.',
           detail: 'Video from last year shows crowds bunching at the bridge entrance when two streams of people meet. Could the paths be redesigned to keep people moving safely?' },
@@ -72,14 +72,14 @@ window.SD = window.SD || {};
     {
       id: 'ewaste',
       title: 'Mountains of old phones',
-      premise: 'Behind the market in Lohapur, a yard of broken phones, chargers and laptops grows taller every month. Workers take them apart by hand to recover anything valuable.',
+      premise: 'Behind a busy city market, a yard of broken phones, chargers and laptops grows taller every month. Workers take them apart by hand to recover anything valuable.',
       dossiers: [
         { lens: 'PSE', teaser: 'Lab tests: how much gold, copper and lithium is really inside a tonne of old phones.',
           detail: 'A tonne of phones holds more gold than a tonne of gold ore, but most of it is lost when circuit boards are burned. Is there a cleaner way to get the metals out?' },
         { lens: 'LSH', teaser: 'Health checks: why workers in the yard have high levels of lead in their blood.',
           detail: 'Blood tests of 80 workers, including some teenagers, found lead levels well above safe limits. How does lead enter the body, and what does it do there?' },
         { lens: 'EQ', teaser: 'Price tracking: what each part of an old phone sells for, and who earns the most.',
-          detail: 'Workers earn a few rupees per phone, while traders further up the chain earn twenty times more. Where in the chain is the money actually made?' },
+          detail: 'Workers earn a tiny amount per phone, while traders further up the chain earn twenty times more. Where in the chain is the money actually made?' },
         { lens: 'EO', teaser: 'A small repair shop that refurbishes 1,000 phones a month and resells them.',
           detail: 'The owner trained ten young people to fix screens and batteries, and sells phones with a six-month guarantee. Could repair become bigger than recycling?' },
         { lens: 'SLP', teaser: 'Rules on paper: why the law on e-waste is rarely followed in practice.',
@@ -253,12 +253,12 @@ window.SD = window.SD || {};
   SD.JUDGMENT = {
     A: [
       { id: 'JA01', kind: 'subtext',
-        dialogue: [['Asha', 'Did you finish the poster for tomorrow?'], ['Ravi', 'I’ve been really busy with the maths test.']],
-        question: 'What is Ravi most likely telling Asha?',
-        options: ['The poster is not finished.', 'The maths test was easy.', 'He wants Asha to do his maths.', 'The poster is ready.'], answer: 0 },
+        dialogue: [['Amara', 'Did you finish the poster for tomorrow?'], ['Ravi', 'I’ve been really busy with the maths test.']],
+        question: 'What is Ravi most likely telling Amara?',
+        options: ['The poster is not finished.', 'The maths test was easy.', 'He wants Amara to do his maths.', 'The poster is ready.'], answer: 0 },
       { id: 'JA02', kind: 'subtext',
-        dialogue: [['Host', 'Would anyone like more rice?'], ['Meena', '(looking at her plate) Oh, it was so filling already!']],
-        question: 'What does Meena most likely mean?',
+        dialogue: [['Host', 'Would anyone like more rice?'], ['Lucia', '(looking at her plate) Oh, it was so filling already!']],
+        question: 'What does Lucia most likely mean?',
         options: ['She would like more rice.', 'She does not want more, and is saying so politely.', 'She did not like the food.', 'She wants a smaller plate.'], answer: 1 },
       { id: 'JA03', kind: 'dilemma',
         setting: 'On the island of Vashara, the only doctor can see just one patient in the next hour.',
@@ -297,9 +297,9 @@ window.SD = window.SD || {};
         choices: ['Left', 'Right'], truth: 0,
         sequence: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0] },
       { id: 'JA12', kind: 'subtext',
-        dialogue: [['Kiran', 'I got into the city college!'], ['Dev', '(who applied and was not accepted) Wow. Congratulations. Really. That’s… great.']],
-        question: 'How does Dev most likely feel?',
-        options: ['Purely delighted.', 'Angry with Kiran.', 'Happy for Kiran, but disappointed for himself.', 'Confused by the news.'], answer: 2 },
+        dialogue: [['Kenji', 'I got into the city college!'], ['Diego', '(who applied and was not accepted) Wow. Congratulations. Really. That’s… great.']],
+        question: 'How does Diego most likely feel?',
+        options: ['Purely delighted.', 'Angry with Kenji.', 'Happy for Kenji, but disappointed for himself.', 'Confused by the news.'], answer: 2 },
       { id: 'JA13', kind: 'dilemma',
         setting: 'Two Vashara villages share a lake.',
         question: 'The upstream village wants to build a dam to water its farms. The downstream village would then have less water for fishing. What is the fairest way forward?',

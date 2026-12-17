@@ -46,6 +46,75 @@
   const secs = function (ms) { return Math.round(ms / 1000) + ' s'; };
   const lensShort = function (id) { return SD.LENSES.find(function (l) { return l.id === id; }).name; };
 
+  /*
+   * School systems. The scoring is the same everywhere (four broad directions); a system
+   * only changes what each direction is called and which subjects are given as examples.
+   */
+  const SYSTEMS = {
+    general: { label: 'Anywhere: broad study directions', unit: 'study direction' },
+    india: {
+      label: 'India: Class 11 streams', unit: 'Class 11 stream',
+      names: { physical: 'Science (PCM)', life: 'Science (PCB)', business: 'Commerce', humanities: 'Humanities' },
+      notes: { physical: 'Physics, Chemistry, Maths', life: 'Physics, Chemistry, Biology',
+        business: 'Accountancy, Business Studies, Economics', humanities: 'History, Political Science, Geography, Psychology and more' }
+    },
+    uk: {
+      label: 'UK: A-level choices', unit: 'group of A-levels',
+      notes: { physical: 'A-levels such as Maths, Further Maths, Physics, Chemistry, Computer Science',
+        life: 'A-levels such as Biology, Chemistry, Psychology, often with Maths',
+        business: 'A-levels such as Economics, Business, Maths, Accounting',
+        humanities: 'A-levels such as History, English Literature, Geography, Politics, Sociology, Art and Design' }
+    },
+    ib: {
+      label: 'IB Diploma: Higher Level subjects', unit: 'set of Higher Level subjects',
+      notes: { physical: 'HL subjects such as Physics, Chemistry, Mathematics, Computer Science',
+        life: 'HL subjects such as Biology, Chemistry, Sports, Exercise and Health Science',
+        business: 'HL subjects such as Economics, Business Management, Mathematics',
+        humanities: 'HL subjects such as History, Global Politics, Geography, Psychology, Visual Arts' }
+    },
+    us: {
+      label: 'US: high-school courses and college majors', unit: 'direction',
+      notes: { physical: 'Courses such as AP Physics, AP Calculus, AP Computer Science; majors such as engineering, physics, maths',
+        life: 'Courses such as AP Biology, AP Chemistry; majors such as biology, nursing, public health',
+        business: 'Courses such as AP Economics, AP Statistics; majors such as business, economics, finance',
+        humanities: 'Courses such as AP History, AP Government, AP Psychology; majors such as history, political science, design' }
+    }
+  };
+  const SYSTEM_KEY = 'sd.system.v1';
+
+  function guessSystem() {
+    let zone = '';
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* ignore */ }
+    if (zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta') return 'india';
+    if (zone === 'Europe/London') return 'uk';
+    return 'general';
+  }
+
+  function currentSystem() {
+    let id = null;
+    try { id = localStorage.getItem(SYSTEM_KEY); } catch (e) { /* ignore */ }
+    return SYSTEMS[id] ? id : guessSystem();
+  }
+
+  function systemPicker() {
+    const current = currentSystem();
+    const select = h('select', { id: 'res-system' }, Object.keys(SYSTEMS).map(function (id) {
+      return h('option', { value: id, selected: id === current }, SYSTEMS[id].label);
+    }));
+    select.addEventListener('change', function () {
+      try { localStorage.setItem(SYSTEM_KEY, select.value); } catch (e) { /* ignore */ }
+      const y = window.scrollY;
+      render();
+      window.scrollTo(0, y);
+      const again = document.getElementById('res-system');
+      if (again) again.focus();
+    });
+    return h('p', { class: 'res-system' }, h('label', { for: 'res-system' }, 'Where are you choosing? '), select);
+  }
+
+  const dirName = function (p) { const sys = SYSTEMS[currentSystem()]; return (sys.names && sys.names[p.id]) || p.name; };
+  const dirNote = function (p) { const sys = SYSTEMS[currentSystem()]; return (sys.notes && sys.notes[p.id]) || p.note; };
+
   function render() {
     const all = SD.store.list();
     const code = SD.store.personId();
@@ -55,7 +124,7 @@
       h('h1', { text: 'Your indication' }),
       h('p', { class: 'notice' },
         h('strong', null, 'An indication, not a verdict. '),
-        'This is an unvalidated prototype with no guarantee of correctness. It compares you only with yourself, never with other people, and it should not be used on its own to choose a stream. Talk it over with your family and teachers.')
+        'This is an unvalidated prototype with no guarantee of correctness. It compares you only with yourself, never with other people, and it should not be used on its own to choose what to study. Talk it over with your family and teachers.')
     ];
 
     const prof = S.profile(all, code);
@@ -95,7 +164,7 @@
 
   /* ---------- Four-Zone Fit Map ---------- */
   function fitMap(prof) {
-    const chip = function (p) { return h('span', { class: 'res-chip' }, p.name); };
+    const chip = function (p) { return h('span', { class: 'res-chip' }, dirName(p)); };
     const inZone = function (z) { return prof.pathways.filter(function (p) { return p.zone === z; }).map(chip); };
     const quad = function (z, cls) {
       return h('div', { class: 'res-quad ' + cls }, h('p', { class: 'res-quad-name' }, ZONES[z].name), h('div', { class: 'res-chips' }, inZone(z)));
@@ -103,14 +172,15 @@
     const between = prof.pathways.filter(function (p) { return ['pull-led', 'ease-led', 'pull-low', 'ease-low', 'unclear'].includes(p.zone); });
     return h('section', { class: 'res-section' },
       h('h2', { text: 'Your fit map' }),
-      h('p', { class: 'muted' }, 'Each Class 11 stream is placed by two things, both compared only with your own average: how much its topics pulled you (up the side) and how easy its kind of thinking felt (along the bottom).'),
+      systemPicker(),
+      h('p', { class: 'muted' }, 'Each ' + SYSTEMS[currentSystem()].unit + ' is placed by two things, both compared only with your own average: how much its topics pulled you (up the side) and how easy its kind of thinking felt (along the bottom). The choice above changes only the names, not the result.'),
       h('div', { class: 'res-map', role: 'group', 'aria-label': 'Fit map' },
         h('div', { class: 'res-axis-y', 'aria-hidden': 'true' }, h('span', null, 'Pull higher'), h('span', null, 'Pull lower')),
         h('div', { class: 'res-grid' },
           quad('stretch', 'q-tl'), quad('flow', 'q-tr'), quad('lowsignal', 'q-bl'), quad('toolkit', 'q-br')),
         h('div', { class: 'res-axis-x', 'aria-hidden': 'true' }, h('span', null, 'Thinking felt harder'), h('span', null, 'Thinking felt easier'))),
       between.length ? h('div', { class: 'res-between' }, h('p', { class: 'res-quad-name' }, 'In between'),
-        h('div', { class: 'res-chips' }, between.map(function (p) { return h('span', { class: 'res-chip' }, p.name + ': ' + ZONES[p.zone].name.toLowerCase()); }))) : null,
+        h('div', { class: 'res-chips' }, between.map(function (p) { return h('span', { class: 'res-chip' }, dirName(p) + ': ' + ZONES[p.zone].name.toLowerCase()); }))) : null,
       h('div', { class: 'res-cards' }, prof.pathways.map(pathwayCard)));
   }
 
@@ -121,12 +191,12 @@
     const easeText = p.ease === 'unknown' ? 'Ease: not enough data yet.'
       : 'Ease of its kind of thinking: ' + ({ high: 'easier than your average', low: 'harder than your average', middle: 'about your average' })[p.ease] + '.';
     return h('article', { class: 'res-card' },
-      h('h3', null, p.name, ' ', h('span', { class: 'muted small' }, p.note)),
+      h('h3', null, dirName(p), ' ', h('span', { class: 'muted small' }, dirNote(p))),
       h('p', { class: 'res-zone' }, z.name),
       h('p', null, z.text),
       h('p', { class: 'small' }, pullText),
       h('p', { class: 'small' }, easeText),
-      p.spatialSafeguard ? h('p', { class: 'small muted' }, 'Shape puzzles felt harder, but on their own they never count against a stream: spatial skills improve a lot with practice.') : null);
+      p.spatialSafeguard ? h('p', { class: 'small muted' }, 'Shape puzzles felt harder, but on their own they never count against any choice: spatial skills improve a lot with practice.') : null);
   }
 
   /* ---------- interest ---------- */

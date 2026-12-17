@@ -1,6 +1,6 @@
 # Stream Discovery: Sessions 1–4 prototype
 
-A personal, non-commercial project. **No guarantee of correctness.** This is a testing website that gives a person an **indication** about themselves. It is not a validated assessment, and its results should not be used on their own to choose a stream.
+A personal, non-commercial project. **No guarantee of correctness.** This is a testing website for students aged 13–17, in any country, who are about to choose what to study next. It gives an **indication** about themselves. It is not a validated assessment, and its results should not be used on their own to choose subjects or a stream.
 
 **Try it:** https://omnikingzeno.github.io/stream-discovery/ (answers are saved only in your own browser).
 
@@ -128,15 +128,20 @@ The shape items are generated from a fixed seed in `js/spatial.js`, so each form
 * **Interest (pull).** This is the share of story files opened per lens (36 picks over Sessions 1, 2 and 4).
   * A lens is "clearly high" or "clearly low" when its share differs from an even 1/6 by more than 2.33 standard errors, or by more than 1 standard error when the forced choice agrees (net ±2).
   * The page also shows whether the strongest interest held up in the fresh-disguise stories of Session 4, and the Session 3 persistence counts by topic.
-* **Fit map.** Each Class 11 stream gets a Pull level from its lenses and an Ease level from its thinking areas:
-  * **Lenses:** PCM uses Physical Science; PCB uses Life Science; Commerce uses Economic and Enterprise; Humanities uses Society/Law and Culture/Design.
-  * **Thinking areas:** they are weighted by how many of the stream's subjects the spec's discipline table names. A stream's ease is judged only when areas covering 60% of its weight have data.
+* **Fit map.** Four broad study directions, the same everywhere, each get a Pull level from their lenses and an Ease level from their thinking areas:
+  * **Directions and lenses:** physical sciences, engineering and maths use Physical Science; life sciences and health use Life Science; business, economics and finance use Economic and Enterprise; humanities, social sciences and arts use Society/Law and Culture/Design.
+  * **Thinking areas:** they are weighted by how many of the direction's subjects the spec's discipline table names. A direction's ease is judged only when areas covering 60% of its weight have data.
+  * **School systems:** a "Where are you choosing?" menu shows each direction under that system's names, without changing the result: broad directions (default), India's Class 11 streams (PCM, PCB, Commerce, Humanities), UK A-levels, IB Diploma Higher Level subjects, or US high-school courses and college majors. The choice is remembered; India or the UK is preselected when the computer's time zone is Indian or British.
   * **Zones:** Flow, Stretch, Toolkit and Low signal right now, plus in-between labels when one axis is about average.
-  * **Spatial safeguard:** shape puzzles alone can never make a stream's ease "low".
+  * **Spatial safeguard:** shape puzzles alone can never make a direction's ease "low".
 * **Never shown:** an overall score or IQ-style number.
-* **Limits.** The five areas use different tasks that may differ in difficulty, and without norms that cannot be corrected, so cross-area comparisons are approximate. The weights, the 1.5-point effort gap and the stream mapping are this prototype's choices, not validated values.
+* **Limits.** The five areas use different tasks that may differ in difficulty, and without norms that cannot be corrected, so cross-area comparisons are approximate. The weights, the 1.5-point effort gap and the direction mapping are this prototype's choices, not validated values.
 
 To check the page without playing all four sessions, `tools/make-test-sessions.js` writes four synthetic sessions for an imagined person (`spatial-pse` or `flat`) as JSON, in the shape the app saves.
+
+## Content
+
+The stories, puzzles and dilemmas use invented or unnamed places and an international mix of names, and avoid any one country's money, seasons or school terms, so students anywhere can take them. All text is in English.
 
 ## How to run it
 

@@ -33,7 +33,7 @@ SD.SCENARIOS = [
   {
     id: 'water',
     title: 'Running dry',
-    premise: 'Nadipur, a fast-growing city of two million people, is running short of clean water. Every summer the taps run dry for days. The city council has asked you to investigate.',
+    premise: 'A fast-growing city of two million people is running short of clean water. Every summer the taps run dry for days. The city council has asked you to investigate.',
     dossiers: [
       { lens: 'PSE', teaser: 'Pipe pressure logs: why do the eastern neighbourhoods lose water every evening at 7 pm?',
         detail: 'Pressure drops sharply when thousands of homes switch on their pumps at once, and some pipes are 60 years old and leak at the joints. Could the network be redesigned to share water more evenly?' },
@@ -45,14 +45,14 @@ SD.SCENARIOS = [
         detail: 'About 3,000 tankers now deliver water across the city, run by dozens of small firms that coordinate routes over phone groups. Could this network be organised to serve the city better?' },
       { lens: 'SLP', teaser: 'Council minutes: who decides which neighbourhoods get new water connections first?',
         detail: 'Wealthier wards received connections years before informal settlements did, and residents have now filed petitions in court. What would a fair rule for deciding look like?' },
-      { lens: 'CND', teaser: 'Old maps and stories: the lakes that filled every monsoon, and what replaced them.',
+      { lens: 'CND', teaser: 'Old maps and stories: the lakes that filled every rainy season, and what replaced them.',
         detail: 'In 1960 the city had 40 lakes; today it has 9. Elders remember festivals held on the lake banks. How did people once think about water, and what was lost?' }
     ]
   },
   {
     id: 'fish',
     title: 'The catch has halved',
-    premise: 'In the coastal town of Meenkara, fishing boats are bringing back half the fish they caught ten years ago. Families who have fished for generations are worried about what comes next.',
+    premise: 'In a coastal town, fishing boats are bringing back half the fish they caught ten years ago. Families who have fished for generations are worried about what comes next.',
     dossiers: [
       { lens: 'PSE', teaser: 'Sea temperature and sonar readings from the bay, recorded every day for ten years.',
         detail: 'The bay has warmed by 1.2 °C, and sonar shows fish schools moving into deeper water. Why might warmer water push fish further out?' },
@@ -71,7 +71,7 @@ SD.SCENARIOS = [
   {
     id: 'heat',
     title: 'Record heat',
-    premise: 'Summers in the city of Tapovan are breaking heat records. Last May the temperature stayed above 45 °C for nine days in a row. The city wants to be ready for next summer.',
+    premise: 'Summers in one large city are breaking heat records. Last summer the temperature stayed above 45 °C for nine days in a row. The city wants to be ready for next summer.',
     dossiers: [
       { lens: 'PSE', teaser: 'Rooftop sensors: why are some streets 6 °C hotter than other streets nearby?',
         detail: 'Streets with dark roofs, no trees and narrow lanes trap heat late into the night, and some materials stay hot for hours after sunset. Which changes would cool a street the most?' },
@@ -80,7 +80,7 @@ SD.SCENARIOS = [
       { lens: 'EQ', teaser: 'Electricity demand: the afternoon spike that keeps overloading the city’s grid.',
         detail: 'Demand jumps 40% between 2 pm and 5 pm as air-conditioners switch on, and two power cuts last May lasted six hours. Could prices that change by the hour smooth out the spike?' },
       { lens: 'EO', teaser: 'A young company selling reflective roof paint: can it reach a million homes?',
-        detail: 'The paint lowers indoor temperatures by about 3 °C and costs ₹2,000 per roof. The company has painted 5,000 roofs so far. What would it take to grow two hundred times bigger?' },
+        detail: 'The paint lowers indoor temperatures by about 3 °C and costs about as much per roof as a pair of school shoes. The company has painted 5,000 roofs so far. What would it take to grow two hundred times bigger?' },
       { lens: 'SLP', teaser: 'Work rules: should outdoor work stop between noon and 4 pm during heatwaves?',
         detail: 'Construction workers say they cannot afford to lose wages; doctors say midday work is dangerous. How should a rule balance safety against people’s income?' },
       { lens: 'CND', teaser: 'Old courtyard houses: how traditional buildings stayed cool without any electricity.',
@@ -90,7 +90,7 @@ SD.SCENARIOS = [
   {
     id: 'market',
     title: 'Going online',
-    premise: 'The weekly market that serves 40 villages around Sonpur is starting to sell online. The sellers are excited, but also worried about what they might lose.',
+    premise: 'The weekly market that serves 40 villages in one rural area is starting to sell online. The sellers are excited, but also worried about what they might lose.',
     dossiers: [
       { lens: 'PSE', teaser: 'Network coverage maps: where exactly do the mobile signal dead zones fall?',
         detail: 'Hills block the signal to 12 of the 40 villages for most of the day, so orders from those villages often fail. What could carry a signal across hilly ground?' },
@@ -181,9 +181,9 @@ SD.CHAINING = {
       question: 'How many lamps are ON?',
       options: ['2', '4', '3', 'It cannot be worked out.'], answer: 2 },
     { id: 'A17', depth: 5,
-      rules: ['If Asha joins the team, Biren joins.', 'If Biren joins, Chitra leaves.', 'If Chitra leaves, Dev becomes captain.', 'If Dev becomes captain, Esha joins.', 'If Esha joins, Gopal stays home.'],
-      question: 'Gopal did not stay home. Which must be true?',
-      options: ['Biren joined.', 'Chitra left.', 'Dev became captain.', 'Asha did not join.'], answer: 3 }
+      rules: ['If Amara joins the team, Bruno joins.', 'If Bruno joins, Clara leaves.', 'If Clara leaves, Diego becomes captain.', 'If Diego becomes captain, Elif joins.', 'If Elif joins, Gabriel stays home.'],
+      question: 'Gabriel did not stay home. Which must be true?',
+      options: ['Bruno joined.', 'Clara left.', 'Diego became captain.', 'Amara did not join.'], answer: 3 }
   ]
 };
 

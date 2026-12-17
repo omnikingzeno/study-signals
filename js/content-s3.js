@@ -63,7 +63,7 @@ window.SD = window.SD || {};
       row: { things: 'stalls', verb: 'stand in a row at the market', names: ['the rice stall', 'the oil stall', 'the tea stall', 'the salt stall', 'the spice stall'] },
       system: { title: 'The trading desk', intro: 'At a trading desk, funds can be topped up each week. Two numbers are tracked.',
         inputs: ['Fund K', 'Fund M', 'Fund T'], outputs: ['Sales', 'Savings'] },
-      seriesNum: 'A fund’s value in lakh rupees, at the end of each year',
+      seriesNum: 'A fund’s value in thousands, at the end of each year',
       seriesLetter: 'Codes printed on a series of bank cheques'
     },
     EO: {

@@ -20,7 +20,7 @@ window.SD = window.SD || {};
     {
       id: 'springs', disguiseOf: 'water', fresh: true,
       title: 'The springs are drying',
-      premise: 'In the hill town of Pahargaon, the mountain springs that have always supplied water now give less every year. People queue for tankers, and some walk an hour to fetch water.',
+      premise: 'In a hill town, the mountain springs that have always supplied water now give less every year. People queue for tankers, and some walk an hour to fetch water.',
       dossiers: [
         { lens: 'PSE', teaser: 'Pipe survey: how much spring water leaks away before it reaches any home?',
           detail: 'Old pipes run 6 kilometres down the hill, and a pressure test found water escaping at many joints. Where would fixing the pipes save the most water?' },
@@ -39,7 +39,7 @@ window.SD = window.SD || {};
     {
       id: 'fieldheat', disguiseOf: 'heat', fresh: true,
       title: 'Working in the heat',
-      premise: 'In the farming district of Suryapalli, heatwaves now arrive earlier every spring. Farm workers still harvest in the afternoon sun, and several fell ill last year.',
+      premise: 'In one farming district, heatwaves now arrive earlier every spring. Farm workers still harvest in the afternoon sun, and several fell ill last year.',
       dossiers: [
         { lens: 'PSE', teaser: 'Field test: can a low-cost cooling vest keep a worker’s body temperature down?',
           detail: 'A vest with water pockets kept workers cooler for two hours, but it was heavy when wet. How could the design keep the cooling and lose the weight?' },
@@ -58,18 +58,18 @@ window.SD = window.SD || {};
     {
       id: 'schoolroute', disguiseOf: 'traffic', fresh: true,
       title: 'The long way to school',
-      premise: 'The new district school in Ramnagar serves 30 villages. Many students spend over an hour each way on crowded shared jeeps and busy roads, and some have stopped coming.',
+      premise: 'A new district school in a rural area serves 30 villages. Many students spend over an hour each way on crowded shared minibuses and busy roads, and some have stopped coming.',
       dossiers: [
         { lens: 'PSE', teaser: 'Route map: which stretch of road causes most of the delay each morning?',
-          detail: 'GPS data from five jeeps shows a narrow bridge where traffic stops for 20 minutes. Would widening it, or timing a signal, help more?' },
+          detail: 'GPS data from five minibuses shows a narrow bridge where traffic stops for 20 minutes. Would widening it, or timing a signal, help more?' },
         { lens: 'LSH', teaser: 'Teachers’ notes: students who travel the longest are the most tired by noon.',
           detail: 'Many leave home at 6 a.m. without breakfast. How do sleep and food affect how well a teenager learns?' },
         { lens: 'EQ', teaser: 'Fare figures: what families really spend on travel to school each month.',
-          detail: 'Some families spend a tenth of their income on jeep fares. Would a school bus, a bicycle scheme or a fare subsidy cost the district least per student?' },
-        { lens: 'EO', teaser: 'A young driver who runs a booking app for shared school jeeps.',
-          detail: 'Parents book seats the night before, so jeeps are never overloaded. How could the app pay for itself without raising fares?' },
-        { lens: 'SLP', teaser: 'Safety rules: why overloaded jeeps keep running despite the law.',
-          detail: 'The law sets a limit of 10 passengers, but many jeeps carry 20. Who should be responsible: drivers, parents, the school or the police?' },
+          detail: 'Some families spend a tenth of their income on minibus fares. Would a school bus, a bicycle scheme or a fare subsidy cost the district least per student?' },
+        { lens: 'EO', teaser: 'A young driver who runs a booking app for shared school minibuses.',
+          detail: 'Parents book seats the night before, so minibuses are never overloaded. How could the app pay for itself without raising fares?' },
+        { lens: 'SLP', teaser: 'Safety rules: why overloaded minibuses keep running despite the law.',
+          detail: 'The law sets a limit of 10 passengers, but many minibuses carry 20. Who should be responsible: drivers, parents, the school or the police?' },
         { lens: 'CND', teaser: 'Students’ drawings: what their journey to school looks and feels like.',
           detail: 'An art teacher asked students to draw their route, and the drawings showed fear at one crossing. How could the drawings be used to persuade officials?' }
       ]
@@ -77,7 +77,7 @@ window.SD = window.SD || {};
     {
       id: 'oldclothes', disguiseOf: 'ewaste', fresh: true,
       title: 'Mountains of old clothes',
-      premise: 'Every week, trucks bring used clothes from big cities to the town of Kapaspur. Workers sort them by hand, but more and more end up in a growing dump outside town.',
+      premise: 'Every week, trucks bring used clothes from big cities to a small town. Workers sort them by hand, but more and more end up in a growing dump outside town.',
       dossiers: [
         { lens: 'PSE', teaser: 'Lab report: can old cotton and polyester be separated and spun into new thread?',
           detail: 'A shredding machine turns cotton into new yarn, but mixed fabrics jam it. How could a machine tell the two fibres apart?' },
@@ -103,13 +103,13 @@ window.SD = window.SD || {};
    */
   SD.JUDGMENT.B = [
     { id: 'JB01', kind: 'subtext',
-      dialogue: [['Teacher', 'Your essay has some very… original spelling, Rohan.']],
-      question: 'What is the teacher most likely telling Rohan?',
+      dialogue: [['Teacher', 'Your essay has some very… original spelling, Mateo.']],
+      question: 'What is the teacher most likely telling Mateo?',
       options: ['His ideas are very original.', 'His essay has many spelling mistakes.', 'He should write a longer essay.', 'His handwriting is hard to read.'], answer: 1 },
     { id: 'JB02', kind: 'subtext',
-      dialogue: [['Neha', 'Do you want to come to the cinema with us on Saturday?'], ['Arjun', 'Saturday… I’ll have to see. My cousins might visit, and there’s a lot of homework.']],
-      question: 'What is Arjun most likely telling Neha?',
-      options: ['He will definitely come.', 'He wants Neha to visit his cousins.', 'He would rather go on Sunday.', 'He probably will not come.'], answer: 3 },
+      dialogue: [['Hana', 'Do you want to come to the cinema with us on Saturday?'], ['Kwame', 'Saturday… I’ll have to see. My cousins might visit, and there’s a lot of homework.']],
+      question: 'What is Kwame most likely telling Hana?',
+      options: ['He will definitely come.', 'He wants Hana to visit his cousins.', 'He would rather go on Sunday.', 'He probably will not come.'], answer: 3 },
     { id: 'JB03', kind: 'dilemma',
       setting: 'The island of Vashara has enough money this year for only one project.',
       question: 'The school’s science lab has no working equipment, and the library roof leaks so badly that the books are being ruined. Which should the island fund?',
@@ -119,8 +119,8 @@ window.SD = window.SD || {};
       choices: ['East', 'West'], truth: 1,
       sequence: [1, 1, 0, 1, 1, 1, 0, 1, 1, 1] },
     { id: 'JB05', kind: 'subtext',
-      dialogue: [['Priya', 'What do you think of my new shirt?'], ['Kavya', 'It’s very… bright! You’ll definitely be noticed.']],
-      question: 'What does Kavya most likely think of the shirt?',
+      dialogue: [['Priya', 'What do you think of my new shirt?'], ['Yuki', 'It’s very… bright! You’ll definitely be noticed.']],
+      question: 'What does Yuki most likely think of the shirt?',
       options: ['She does not really like it.', 'She loves it and wants one.', 'She thinks it is too expensive.', 'She thinks it is the wrong size.'], answer: 0 },
     { id: 'JB06', kind: 'subtext',
       dialogue: [['Mother', 'The dishes won’t wash themselves, you know.']],
@@ -135,7 +135,7 @@ window.SD = window.SD || {};
       choices: ['Batch 1', 'Batch 2'], truth: 0,
       sequence: [0, 1, 0, 0, 1, 0, 0, 0, 1, 0] },
     { id: 'JB09', kind: 'subtext',
-      dialogue: [['Tara', 'How was my singing at the function?'], ['Uncle', 'You were very brave to choose such a difficult song!']],
+      dialogue: [['Tara', 'How was my singing at the concert?'], ['Uncle', 'You were very brave to choose such a difficult song!']],
       question: 'What is the uncle most likely saying?',
       options: ['The singing was excellent.', 'Tara should sing more often.', 'He did not hear the song.', 'The singing did not go very well, and he is being kind.'], answer: 3 },
     { id: 'JB10', kind: 'dilemma',
@@ -147,9 +147,9 @@ window.SD = window.SD || {};
       choices: ['Pump A', 'Pump B'], truth: 1,
       sequence: [0, 1, 1, 0, 1, 1, 0, 1, 1, 1] },
     { id: 'JB12', kind: 'subtext',
-      dialogue: [['Riya', 'Sorry, I’m going to the party with Meera instead of coming to your house.'], ['Sana', '(quietly) That’s fine. Really. Have fun.']],
+      dialogue: [['Zoe', 'Sorry, I’m going to the party with Nadia instead of coming to your house.'], ['Sana', '(quietly) That’s fine. Really. Have fun.']],
       question: 'How does Sana most likely feel?',
-      options: ['Relieved to have the evening free.', 'Hurt, but not saying so.', 'Angry with Meera.', 'Excited for Riya.'], answer: 1 },
+      options: ['Relieved to have the evening free.', 'Hurt, but not saying so.', 'Angry with Nadia.', 'Excited for Zoe.'], answer: 1 },
     { id: 'JB13', kind: 'dilemma',
       setting: 'Vashara can afford one new bus route.',
       question: 'It could serve the crowded market town, where 5,000 people would use it, or the remote hill village, where 300 people have no transport at all. Which should it serve?',

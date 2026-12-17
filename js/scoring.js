@@ -46,17 +46,19 @@ window.SD = window.SD || {};
   };
 
   /*
-   * Class 11 streams. Pull comes from the lenses; Ease from the thinking areas, weighted
-   * by how many of the stream's subjects each area's discipline list names (Spec §3 table).
+   * Four broad study directions, the same in every school system; the results page shows
+   * each system's own names for them (India's Class 11 streams, A-levels, IB, US courses).
+   * Pull comes from the lenses; Ease from the thinking areas, weighted by how many of the
+   * direction's subjects each area's discipline list names (Spec §3 table).
    */
   const PATHWAYS = [
-    { id: 'pcm', name: 'Science (PCM)', note: 'Physics, Chemistry, Maths',
+    { id: 'physical', name: 'Physical sciences, engineering and maths', note: 'such as physics, chemistry, maths, engineering, computer science',
       lenses: ['PSE'], weights: { chaining: 3, spatial: 2, memory: 1, systems: 1 } },
-    { id: 'pcb', name: 'Science (PCB)', note: 'Physics, Chemistry, Biology',
+    { id: 'life', name: 'Life sciences and health', note: 'such as biology, chemistry, medicine, nursing, environmental science',
       lenses: ['LSH'], weights: { memory: 2, spatial: 2, systems: 1, chaining: 1 } },
-    { id: 'commerce', name: 'Commerce', note: 'Accountancy, Business Studies, Economics',
+    { id: 'business', name: 'Business, economics and finance', note: 'such as economics, business studies, accounting',
       lenses: ['EQ', 'EO'], weights: { memory: 1, judgment: 1, systems: 1, chaining: 1 } },
-    { id: 'humanities', name: 'Humanities', note: 'History, Political Science, Geography, Psychology and more',
+    { id: 'humanities', name: 'Humanities, social sciences and arts', note: 'such as history, politics, geography, psychology, literature, design',
       lenses: ['SLP', 'CND'], weights: { judgment: 4, systems: 2, memory: 1, spatial: 1 } }
   ];
 
@@ -273,7 +275,7 @@ window.SD = window.SD || {};
     const areaById = {};
     think.areas.forEach(function (a) { areaById[a.id] = a; });
     const easeValue = { easier: 1, harder: -1 };
-    /* Weighted ease of a stream's areas; null unless areas with data cover at least 60% of its weight. */
+    /* Weighted ease of a direction's areas; null unless areas with data cover at least 60% of its weight. */
     function easeFor(weights, skip) {
       let sum = 0, w = 0, total = 0;
       Object.keys(weights).forEach(function (id) {
