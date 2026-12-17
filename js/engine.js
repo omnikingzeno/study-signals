@@ -1623,7 +1623,7 @@
         h('p', { class: 'small' }, h('strong', null, 'Continuing on a different device or browser? '),
           'Load the backup file you saved at the end of your last session, and this browser picks up where you left off.'),
         SD.backup.loadControl(startScreen, { asPerson: true })),
-      h('p', { class: 'footer-links' }, h('a', { href: 'results.html' }, 'See your indication'), ' · ', h('a', { href: 'privacy.html' }, 'Privacy'), ' · ', h('a', { href: 'researcher.html' }, 'Researcher: view and export saved data'))
+      h('p', { class: 'footer-links' }, h('a', { href: 'results.html' }, 'See your indication'), ' · ', h('a', { href: 'privacy.html' }, 'Privacy'))
     );
     update();
   }

@@ -186,7 +186,7 @@ Each person can carry their own sessions in a file:
   * Files that are not backups, and sessions in them that fail basic checks, are skipped with a message.
 * **What a backup holds:** a backup is the person's raw answers, including any text they typed, so it should be kept like any personal file.
 
-Open `researcher.html` (linked at the bottom of the start screen) to:
+Open `researcher.html` directly (for example `https://omnikingzeno.github.io/study-signals/researcher.html`; it is not linked from the app, so participants do not stumble on raw scores and answer keys) to:
 * see raw tallies per session (these are not profiles);
 * download everything as **JSON** (full detail) or **CSV** (one row per response);
 * delete all saved data.
