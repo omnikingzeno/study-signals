@@ -1,8 +1,8 @@
-# Stream Discovery: Sessions 1–4 prototype
+# Study Signals: Sessions 1–4 prototype
 
 A personal, non-commercial project. **No guarantee of correctness.** This is a testing website for students aged 13–17, in any country, who are about to choose what to study next. It gives an **indication** about themselves. It is not a validated assessment, and its results should not be used on their own to choose subjects or a stream.
 
-**Try it:** https://omnikingzeno.github.io/stream-discovery/ (answers are saved only in your own browser).
+**Try it:** https://omnikingzeno.github.io/study-signals/ (answers are saved only in your own browser).
 
 ## What it does
 
@@ -167,12 +167,13 @@ Sessions are saved in the browser's local storage **on this device only**. Nothi
 
 Each person can carry their own sessions in a file:
 
-* **Save:** the end screen of every session, and the results page, have **Save a backup file**. It downloads `stream-discovery-backup-<date>.json` with every session this person saved in this browser. The file is made in the browser; nothing is uploaded.
+* **Save:** the end screen of every session, and the results page, have **Save a backup file**. It downloads `study-signals-backup-<date>.json` with every session this person saved in this browser. The file is made in the browser; nothing is uploaded.
 * **Load:** the start screen and the results page have **Load a backup file**; the researcher page has **Load backup files**, which takes several files at once (one per person).
 * **Merging:** loading adds sessions to what is already here and never deletes anything.
   * On the start screen and results page, the loaded sessions become this browser's person (one person per browser); the ID they had is kept in the session as `importedFromCode`. The researcher page keeps each file's own ID, so several people stay separate there.
   * A session already present (same id) is replaced only if the file's copy is further along: complete where this one is unfinished, or with more parts done.
   * Loading the same file twice changes nothing.
+  * Backup files saved before the project was renamed (named `stream-discovery-backup-…`) still load.
   * Files that are not backups, and sessions in them that fail basic checks, are skipped with a message.
 * **What a backup holds:** a backup is the person's raw answers, including any text they typed, so it should be kept like any personal file.
 

@@ -2,5 +2,6 @@ tools/_demo.json
 *.log
 .DS_Store
 Thumbs.db
+study-signals-backup-*.json
 stream-discovery-backup-*.json
 node_modules/

@@ -16,7 +16,7 @@ SD.backup = (function () {
   function save() {
     const data = SD.store.backupFor();
     if (!data.sessions.length) return 0;
-    download('stream-discovery-backup-' + today() + '.json', JSON.stringify(data), 'application/json');
+    download('study-signals-backup-' + today() + '.json', JSON.stringify(data), 'application/json');
     return data.sessions.length;
   }
 
@@ -65,7 +65,7 @@ SD.backup = (function () {
         try {
           if (file.size > MAX_BYTES) throw new Error('This file is too large to be a backup.');
           let data;
-          try { data = JSON.parse(await file.text()); } catch (e) { throw new Error('This file is not a Stream Discovery backup.'); }
+          try { data = JSON.parse(await file.text()); } catch (e) { throw new Error('This file is not a Study Signals backup.'); }
           const r = SD.store.restore(data, { asPerson: !!options.asPerson });
           anyLoaded = true;
           messages.push((files.length > 1 ? file.name + ': ' : '') + describe(r, options.asPerson));

@@ -120,7 +120,7 @@
     const code = SD.store.personId();
 
     const head = [
-      h('p', { class: 'eyebrow', text: 'Stream Discovery · prototype' }),
+      h('p', { class: 'eyebrow', text: 'Study Signals · prototype' }),
       h('h1', { text: 'Your indication' }),
       h('p', { class: 'notice' },
         h('strong', null, 'An indication, not a verdict. '),

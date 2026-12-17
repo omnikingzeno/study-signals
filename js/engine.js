@@ -1567,7 +1567,7 @@
 
     show(
       h('p', { class: 'eyebrow', text: 'Prototype · not a real assessment' }),
-      h('h1', { text: 'Stream Discovery' }),
+      h('h1', { text: 'Study Signals' }),
       h('p', null, 'This is a prototype of all four sessions. At the end it gives you an indication, not a verdict, and it comes with no guarantee of correctness.'),
       abandoned ? h('p', { class: 'notice' }, 'An unfinished session from earlier was saved as incomplete.') : null,
       welcome,

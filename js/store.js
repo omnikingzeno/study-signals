@@ -90,7 +90,8 @@ SD.store = (function () {
 
   /* ---------- per-person backup file ---------- */
 
-  const BACKUP_FORMAT = 'stream-discovery-backup';
+  const BACKUP_FORMAT = 'study-signals-backup';
+  const OLD_FORMATS = ['stream-discovery-backup'];  /* files saved before the project was renamed */
   const PLANS = ['S1', 'S2', 'S3', 'S4', 'S1_PROTO'];
   const sameCode = function (a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); };
 
@@ -120,8 +121,8 @@ SD.store = (function () {
    */
   function restore(backup, options) {
     const asPerson = options && options.asPerson ? personId() : null;
-    if (!backup || backup.format !== BACKUP_FORMAT || !Array.isArray(backup.sessions)) {
-      throw new Error('This file is not a Stream Discovery backup.');
+    if (!backup || (backup.format !== BACKUP_FORMAT && !OLD_FORMATS.includes(backup.format)) || !Array.isArray(backup.sessions)) {
+      throw new Error('This file is not a Study Signals backup.');
     }
     const incoming = backup.sessions.filter(validSession).map(function (s) {
       if (!asPerson || sameCode(s.participantCode, asPerson)) return s;

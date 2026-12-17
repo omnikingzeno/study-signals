@@ -306,10 +306,10 @@
         (inProgress ? ' One session is still in progress in another tab or was left unfinished.' : '')),
       h('div', { class: 'actions' },
         h('button', { class: 'primary', disabled: sessions.length === 0, onclick: function () {
-          download('stream-discovery-sessions-' + stamp + '.json', JSON.stringify(sessions, null, 2), 'application/json');
+          download('study-signals-sessions-' + stamp + '.json', JSON.stringify(sessions, null, 2), 'application/json');
         } }, 'Download JSON'),
         h('button', { class: 'secondary', disabled: sessions.length === 0, onclick: function () {
-          download('stream-discovery-responses-' + stamp + '.csv', toCsv(sessions), 'text/csv');
+          download('study-signals-responses-' + stamp + '.csv', toCsv(sessions), 'text/csv');
         } }, 'Download CSV'),
         h('button', { class: 'secondary', disabled: sessions.length === 0 && !inProgress, onclick: function () {
           if (confirm('Delete all saved sessions on this device? This cannot be undone. Download a copy first if you need one.')) {
