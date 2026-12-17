@@ -168,12 +168,12 @@
 
   /* One row per response, for spreadsheets and analysis scripts. */
   function toCsv(sessions) {
-    const header = ['session_id', 'participant_code', 'session_started', 'status', 'demo', 'block_type', 'block_id',
+    const header = ['session_id', 'participant_code', 'age_band', 'session_started', 'status', 'demo', 'block_type', 'block_id',
       'seq', 'item_or_scenario', 'kind', 'lens', 'position', 'level', 'choice', 'correct', 'timed_out', 'rt_ms', 'rating', 'delay_ms',
       'extra', 'text'];
     const rows = [header];
     sessions.forEach(function (s) {
-      const base = [s.id, s.participantCode + '', s.startedAt, s.status, s.demo];
+      const base = [s.id, s.participantCode + '', s.ageBand || '', s.startedAt, s.status, s.demo];
       s.blocks.forEach(function (b) {
         const pre = base.concat([b.type, b.id]);
         const extraOf = function (r, keys) {
@@ -317,7 +317,8 @@
             render();
           }
         } }, 'Delete all data'),
-        SD.backup.loadControl(function () { render(); }, { multiple: true, label: 'Load backup files' })),
+        SD.backup.loadControl(function () { render(); }, { multiple: true, csv: true, label: 'Load backup files or shared data (CSV)' })),
+      h('p', { class: 'muted small' }, 'Shared data: in the Google Sheet, open the "shares" tab and use File > Download > Comma-separated values, then load that file here.'),
       sessions.length === 0 ? h('p', { class: 'muted' }, 'No sessions saved yet.') :
         h('div', { class: 'table-wrap' },
           h('table', null,

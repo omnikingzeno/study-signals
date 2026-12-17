@@ -239,15 +239,15 @@ window.SD = window.SD || {};
     return { high: s3.wrappers.high, low: s3.wrappers.low, counts: c };
   }
 
-  function interest(byPlan) {
-    const all = ['S1', 'S2', 'S3', 'S4'].map(function (p) { return byPlan[p]; }).filter(Boolean);
+  function interest(view) {
+    const all = view.sessions;
     const picks = picksFrom(all);
     if (!picks.total) return null;
     const fc = forcedChoiceNet(all);
     const p0 = 1 / SD.LENSES.length;
     const se = Math.sqrt(p0 * (1 - p0) / picks.total);
-    const early = picksFrom(['S1', 'S2'].map(function (p) { return byPlan[p]; }).filter(Boolean));
-    const late = picksFrom([byPlan.S4].filter(Boolean));
+    const early = picksFrom(view.early);
+    const late = picksFrom(view.late);
     const lenses = SD.LENSES.map(function (l) {
       const share = picks.counts[l.id] / picks.total;
       const dev = share - p0;
@@ -266,7 +266,7 @@ window.SD = window.SD || {};
     if (top && early.total && late.total) {
       durability = { lens: top, earlyShare: top.earlyShare, lateShare: top.lateShare, held: top.earlyShare > p0 && top.lateShare > p0 };
     }
-    return { total: picks.total, lenses: lenses, fc: fc, durability: durability, persistence: persistence(byPlan.S3),
+    return { total: picks.total, lenses: lenses, fc: fc, durability: durability, persistence: persistence(view.s3),
       anyClear: lenses.some(function (l) { return l.pull !== 'middle'; }) };
   }
 
@@ -314,9 +314,9 @@ window.SD = window.SD || {};
   }
 
   /* ---------- descriptive extras ---------- */
-  function extras(byPlan) {
+  function extras(view) {
     const out = {};
-    const s3 = byPlan.S3;
+    const s3 = view.s3;
     const da = s3 && s3.blocks.find(function (b) { return b.type === 'dynamic'; });
     if (da) {
       const rs = (da.data.responses || []).filter(function (r) { return !r.timedOut; });
@@ -327,7 +327,7 @@ window.SD = window.SD || {};
         skipped: rs.filter(function (r) { return r.skipped; }).length };
     }
     const tests = [];
-    [byPlan.S2, byPlan.S4].filter(Boolean).forEach(function (s) {
+    view.sessions.forEach(function (s) {
       s.blocks.forEach(function (b) {
         if (b.type !== 'judgment') return;
         (b.data.responses || []).forEach(function (r) { if (r.kind === 'info' && !r.timedOut) tests.push(r.tests); });
@@ -337,20 +337,32 @@ window.SD = window.SD || {};
     return out;
   }
 
+  /*
+   * The full version (Sessions 1–4) and the quick version (Q) use the same tasks, so they
+   * are never mixed: the indication uses whichever was taken more recently.
+   */
   function profile(all, code) {
     const byPlan = pickSessions(all, code);
-    const used = ['S1', 'S2', 'S3', 'S4'].filter(function (p) { return byPlan[p]; });
+    const FULL = ['S1', 'S2', 'S3', 'S4'];
+    const fullUsed = FULL.filter(function (p) { return byPlan[p]; });
+    const latestFull = Math.max.apply(null, [0].concat(fullUsed.map(function (p) { return Date.parse(byPlan[p].startedAt); })));
+    const quick = byPlan.Q && Date.parse(byPlan.Q.startedAt) > latestFull;
+    const used = quick ? ['Q'] : fullUsed;
     const sessions = used.map(function (p) { return byPlan[p]; });
+    const view = quick
+      ? { sessions: sessions, early: [], late: [], s3: null }
+      : { sessions: sessions, early: [byPlan.S1, byPlan.S2].filter(Boolean), late: [byPlan.S4].filter(Boolean), s3: byPlan.S3 || null };
     const think = thinking(sessions);
-    const pull = interest(byPlan);
+    const pull = interest(view);
     return {
       code: code,
+      mode: quick ? 'quick' : 'full',
       sessionsUsed: used.map(function (p) { return { plan: p, status: byPlan[p].status, startedAt: byPlan[p].startedAt }; }),
-      complete: ['S1', 'S2', 'S3', 'S4'].every(function (p) { return byPlan[p] && byPlan[p].status === 'complete'; }),
+      complete: quick ? byPlan.Q.status === 'complete' : FULL.every(function (p) { return byPlan[p] && byPlan[p].status === 'complete'; }),
       thinking: think,
       interest: pull,
       pathways: pathways(think, pull),
-      extras: extras(byPlan)
+      extras: extras(view)
     };
   }
 

@@ -9,6 +9,17 @@ SD.store = (function () {
   const KEY_LIST = 'sd.sessions.v1';
   const KEY_CURRENT = 'sd.current.v1';
   const KEY_PERSON = 'sd.person.v1';
+  const KEY_AGE = 'sd.age.v1';
+  /* Age bands. Under 13 cannot take part; only 18+ may share data (see backup.js / share.js). */
+  const AGE_BANDS = [
+    { id: 'under13', label: 'Under 13' },
+    { id: '13-15', label: '13–15' },
+    { id: '16-17', label: '16–17' },
+    { id: '18-24', label: '18–24', adult: true },
+    { id: '25-34', label: '25–34', adult: true },
+    { id: '35-49', label: '35–49', adult: true },
+    { id: '50+', label: '50 or over', adult: true }
+  ];
   const ID_PATTERN = /^[A-Za-z0-9-]{1,20}$/;
 
   function read(key, fallback) {
@@ -54,7 +65,16 @@ SD.store = (function () {
     localStorage.removeItem(KEY_LIST);
     localStorage.removeItem(KEY_CURRENT);
     localStorage.removeItem(KEY_PERSON);
+    localStorage.removeItem(KEY_AGE);
   }
+
+  function getAge() {
+    let a = null;
+    try { a = localStorage.getItem(KEY_AGE); } catch (e) { /* storage blocked */ }
+    return AGE_BANDS.some(function (b) { return b.id === a; }) ? a : null;
+  }
+  function setAge(id) { localStorage.setItem(KEY_AGE, id); }
+  function isAdult(id) { const b = AGE_BANDS.find(function (x) { return x.id === id; }); return !!(b && b.adult); }
 
   /* ---------- the person using this browser ---------- */
 
@@ -145,5 +165,6 @@ SD.store = (function () {
     return result;
   }
 
-  return { list, getCurrent, saveCurrent, finishCurrent, recoverAbandoned, clearAll, personId, mine, backupFor, restore };
+  return { list, getCurrent, saveCurrent, finishCurrent, recoverAbandoned, clearAll, personId, mine, backupFor, restore,
+    AGE_BANDS, getAge, setAge, isAdult };
 })();

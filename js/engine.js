@@ -25,7 +25,7 @@
   const PLAN_IDS = ['S1', 'S2', 'S3', 'S4'];
   const PLAN_WEEKS = { S1: 'week 0', S2: 'week 1', S3: 'week 2', S4: 'weeks 4–5' };
   let plan = SD.PLANS.S1;
-  const sessionName = function (p) { return 'Session ' + p.id.slice(1); };
+  const sessionName = function (p) { return p.id === 'Q' ? 'the quick version' : 'Session ' + p.id.slice(1); };
   let session = null;
 
   const iso = () => new Date().toISOString();
@@ -1448,8 +1448,10 @@
       show(
         h('h1', { text: 'Thank you!' }),
         h('p', null, 'You have finished ' + sessionName(plan) + '.'),
-        plan.final ? h('p', null, 'That was the last session. Thank you for taking part.') : null,
+        plan.final && plan.id !== 'Q' ? h('p', null, 'That was the last session. Thank you for taking part.') : null,
         h('p', { class: 'muted' }, 'Your answers are saved in this browser only. Your indication is on a separate page, and it compares you only with yourself.'),
+        plan.final && SD.CONFIG && SD.CONFIG.shareUrl && SD.store.isAdult(SD.store.getAge())
+          ? h('p', { class: 'muted' }, 'On the results page you can also choose to share your answers anonymously, to help improve the puzzles.') : null,
         h('div', { class: 'backup-box' },
           h('p', { class: 'small' }, h('strong', null, 'Save a backup. '),
             plan.final ? 'Keep a copy of your answers in a file, in case this browser’s data is cleared.'
@@ -1473,6 +1475,7 @@
       schema: 'sd-proto-1',
       id: uid(),
       participantCode: code,
+      ageBand: SD.store.getAge(),
       plan: plan.id,
       demo: CAP_SCALE !== 1,
       timeScale: CAP_SCALE,
@@ -1495,6 +1498,7 @@
   };
   const planOf = function (s) { return s.plan === 'S1_PROTO' ? 'S1' : s.plan; };
   const shortDate = function (t) { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+  const capital = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
 
   function startScreen() {
     const abandoned = SD.store.recoverAbandoned();
@@ -1504,13 +1508,31 @@
         .sort(function (a, b) { return Date.parse(a.startedAt) - Date.parse(b.startedAt); }).pop() || null;
     };
     const completed = PLAN_IDS.filter(doneOf);
+    const fullStarted = mine.some(function (s) { return PLAN_IDS.includes(planOf(s)); });
     const nextId = PLAN_IDS.find(function (id) { return !doneOf(id); }) || null;
+    const quickDone = doneOf('Q');
     const requested = params.get('session') ? 'S' + params.get('session') : null;
+    const hasQuick = !!SD.PLANS.Q;   /* false only if a cached page is missing content-quick.js */
+    let mode = !hasQuick || (requested && PLAN_IDS.includes(requested)) ? 'full' : params.get('quick') ? 'quick' : fullStarted ? 'full' : 'quick';
     let chosen = PLAN_IDS.includes(requested) ? requested : (nextId || 'S1');
 
-    const agree = h('input', { id: 'agree', type: 'checkbox' });
-    const startBtn = h('button', { class: 'primary', disabled: true });
-    const hint = h('p', { class: 'muted small', 'aria-live': 'polite' });
+    /* Age */
+    const age = h('select', { id: 'age' },
+      h('option', { value: '' }, 'Choose…'),
+      SD.store.AGE_BANDS.map(function (b) { return h('option', { value: b.id, selected: SD.store.getAge() === b.id }, b.label); }));
+    const ageNote = h('p', { class: 'muted small', 'aria-live': 'polite' });
+
+    /* Version */
+    const modeRadio = function (id, title, text) {
+      const input = h('input', { type: 'radio', name: 'mode', value: id, checked: mode === id });
+      input.addEventListener('change', function () { mode = id; update(); });
+      return h('label', { class: 'check mode-option' }, input, h('span', null, h('strong', null, title), h('br'), h('span', { class: 'muted small' }, text)));
+    };
+    const modes = !hasQuick ? null : h('fieldset', { class: 'plan-pick' }, h('legend', { class: 'field-label' }, 'Which version?'),
+      modeRadio('quick', 'Quick version', 'One sitting of about 45 minutes. Your indication is ready straight away.'),
+      modeRadio('full', 'Full version', 'Four sessions of about 45 minutes, spread over five weeks. More precise, and it also checks memory after a week and whether your interests last.'));
+
+    /* Full-version session picker */
     const radios = PLAN_IDS.map(function (id) {
       const input = h('input', { type: 'radio', name: 'plan', value: id, checked: id === chosen });
       input.addEventListener('change', function () { chosen = id; update(); });
@@ -1518,69 +1540,90 @@
       return h('label', { class: 'check' }, input, h('span', null,
         sessionName(SD.PLANS[id]) + ' (' + PLAN_WEEKS[id] + ')' + (done ? ' · done ' + shortDate(done.endedAt || done.startedAt) : '')));
     });
-    const pickRadios = h('fieldset', { class: 'plan-pick' }, h('legend', { class: 'visually-hidden' }, 'Which session?'), radios);
+    const fullProgress = h('p');
+    if (fullStarted) {
+      fullProgress.append(h('strong', null, 'Welcome back. '), completed.length
+        ? 'You have done ' + completed.map(function (id) { return sessionName(SD.PLANS[id]) + ' (' + shortDate(doneOf(id).endedAt || doneOf(id).startedAt) + ')'; }).join(', ') + '. '
+        : 'You started a session earlier but did not finish it. ',
+        nextId ? 'Next is ' + sessionName(SD.PLANS[nextId]) + ' (' + PLAN_WEEKS[nextId] + ').' : 'You have done all four sessions.');
+    } else fullProgress.textContent = 'Start with Session 1. This browser remembers your progress, so there is nothing to sign up for or remember.';
+    const fullBox = h('div', { class: 'mode-box' }, fullProgress,
+      h('details', { class: 'plan-other', open: !!requested && chosen !== nextId },
+        h('summary', null, nextId ? 'Choose a different session' : 'Do a session again'),
+        h('fieldset', { class: 'plan-pick' }, h('legend', { class: 'visually-hidden' }, 'Which session?'), radios)));
+    const quickBox = h('div', { class: 'mode-box' }, h('p', null, quickDone
+      ? 'You did the quick version on ' + shortDate(quickDone.endedAt || quickDone.startedAt) + '. Doing it again replaces it in your indication.'
+      : 'Everything happens in one go, so set aside about 45 minutes somewhere quiet.'));
+
+    const hint = h('p', { class: 'muted small', 'aria-live': 'polite' });
+    const agree = h('input', { id: 'agree', type: 'checkbox' });
+    const agreeText = h('span');
+    const startBtn = h('button', { class: 'primary', disabled: true });
 
     function update() {
-      startBtn.textContent = 'Start ' + sessionName(SD.PLANS[chosen]);
-      startBtn.disabled = !agree.checked;
-      const has = function (id) { return !!doneOf(id) || mine.some(function (s) { return planOf(s) === id; }); };
-      const elsewhere = ' If you did it on another device or browser, load your backup file below.';
+      const a = age.value;
+      const tooYoung = a === 'under13';
+      ageNote.textContent = tooYoung ? 'Study Signals is for people aged 13 and over. Thank you for your interest.' : '';
+      agreeText.textContent = !a || SD.store.isAdult(a) ? 'I agree to take part.' : 'I agree to take part, and my parent or guardian knows I am doing this.';
+      fullBox.hidden = mode !== 'full';
+      quickBox.hidden = mode !== 'quick';
+      const planId = mode === 'quick' ? 'Q' : chosen;
+      startBtn.textContent = 'Start ' + sessionName(SD.PLANS[planId]);
+      startBtn.disabled = !a || tooYoung || !agree.checked;
+
       let text = '';
-      if (doneOf(chosen)) text = 'You have already done ' + sessionName(SD.PLANS[chosen]) + '. Doing it again adds a second copy; your indication uses the most recent one.';
-      else if (chosen === 'S2' && !has('S1')) text = 'Session 1 is not saved in this browser. That is fine: the time since Session 1 will be saved as unknown.' + elsewhere;
-      else if (chosen === 'S3' && !has('S1') && !has('S2')) text = 'Sessions 1–2 are not saved in this browser. Session 3 will still run, but its puzzle topics will be picked at random.' + elsewhere.replace('did it', 'did them');
-      else if (chosen === 'S4' && !has('S2')) text = 'Session 2 is not saved in this browser. Session 4 will still run, but the open problem will start from a blank page.' + elsewhere;
-      else {
-        const prevId = PLAN_IDS[PLAN_IDS.indexOf(chosen) - 1];
-        const prev = prevId ? doneOf(prevId) : null;
-        if (prev && GAP_DAYS[chosen]) {
-          const days = Math.floor((Date.now() - Date.parse(prev.endedAt || prev.startedAt)) / 86400000);
-          if (days < GAP_DAYS[chosen]) {
-            text = sessionName(SD.PLANS[chosen]) + ' is meant for about ' + (GAP_DAYS[chosen] === 7 ? 'a week' : 'two weeks') + ' after ' +
-              sessionName(SD.PLANS[prevId]) + ', because ' + GAP_REASON[chosen] + '. It has been ' +
-              (days === 0 ? 'less than a day' : days + (days === 1 ? ' day' : ' days')) + '. You can start now, but waiting gives a truer result.';
+      if (mode === 'full') {
+        const has = function (id) { return !!doneOf(id) || mine.some(function (s) { return planOf(s) === id; }); };
+        const elsewhere = ' If you did it on another device or browser, load your backup file below.';
+        if (doneOf(chosen)) text = 'You have already done ' + sessionName(SD.PLANS[chosen]) + '. Doing it again adds a second copy; your indication uses the most recent one.';
+        else if (chosen === 'S2' && !has('S1')) text = 'Session 1 is not saved in this browser. That is fine: the time since Session 1 will be saved as unknown.' + elsewhere;
+        else if (chosen === 'S3' && !has('S1') && !has('S2')) text = 'Sessions 1–2 are not saved in this browser. Session 3 will still run, but its puzzle topics will be picked at random.' + elsewhere.replace('did it', 'did them');
+        else if (chosen === 'S4' && !has('S2')) text = 'Session 2 is not saved in this browser. Session 4 will still run, but the open problem will start from a blank page.' + elsewhere;
+        else {
+          const prevId = PLAN_IDS[PLAN_IDS.indexOf(chosen) - 1];
+          const prev = prevId ? doneOf(prevId) : null;
+          if (prev && GAP_DAYS[chosen]) {
+            const days = Math.floor((Date.now() - Date.parse(prev.endedAt || prev.startedAt)) / 86400000);
+            if (days < GAP_DAYS[chosen]) {
+              text = sessionName(SD.PLANS[chosen]) + ' is meant for about ' + (GAP_DAYS[chosen] === 7 ? 'a week' : 'two weeks') + ' after ' +
+                sessionName(SD.PLANS[prevId]) + ', because ' + GAP_REASON[chosen] + '. It has been ' +
+                (days === 0 ? 'less than a day' : days + (days === 1 ? ' day' : ' days')) + '. You can start now, but waiting gives a truer result.';
+            }
           }
         }
+        if (!text && quickDone) text = 'Your indication will use the full version once you start it, instead of your quick version.';
+      } else if (fullStarted) {
+        text = 'Your indication uses whichever version you took most recently, so finishing the quick version replaces your full-version results there. Your full-version sessions stay saved.';
       }
       hint.textContent = text;
     }
+    age.addEventListener('change', function () { if (age.value) SD.store.setAge(age.value); update(); });
     agree.addEventListener('change', update);
-    startBtn.addEventListener('click', function () { if (agree.checked) startSession(chosen); });
-    const agreeRow = h('label', { class: 'check' }, agree, h('span', null, 'I agree to take part, and my parent or guardian knows I am doing this.'));
+    startBtn.addEventListener('click', function () {
+      if (startBtn.disabled) return;
+      startSession(mode === 'quick' ? 'Q' : chosen);
+    });
 
-    let welcome;
-    if (!mine.length) {
-      welcome = [h('p', null, 'There are four sessions, spread over about five weeks. Each takes about 45 minutes. Start with Session 1; this browser remembers your progress, so there is nothing to sign up for or remember.')];
-    } else if (nextId) {
-      welcome = [
-        h('p', null, h('strong', null, 'Welcome back. '), completed.length
-          ? 'You have done ' + completed.map(function (id) { return sessionName(SD.PLANS[id]) + ' (' + shortDate(doneOf(id).endedAt || doneOf(id).startedAt) + ')'; }).join(', ') + '. '
-          : 'You started a session earlier but did not finish it. ',
-          'Next is ' + sessionName(SD.PLANS[nextId]) + ' (' + PLAN_WEEKS[nextId] + ').')
-      ];
-    } else {
-      welcome = [
-        h('p', null, h('strong', null, 'You have done all four sessions. '), 'Your indication is ready.'),
-        h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: function () { location.href = 'results.html'; } }, 'See your indication'))
-      ];
-    }
-
+    const resultsReady = quickDone || completed.length === PLAN_IDS.length;
     show(
       h('p', { class: 'eyebrow', text: 'Prototype · not a real assessment' }),
       h('h1', { text: 'Study Signals' }),
-      h('p', null, 'This is a prototype of all four sessions. At the end it gives you an indication, not a verdict, and it comes with no guarantee of correctness.'),
+      h('p', null, 'Puzzles and short stories that give you an indication of which broad directions of study or work may suit you best right now. It compares you only with yourself, it is not a verdict, and it comes with no guarantee of correctness.'),
       abandoned ? h('p', { class: 'notice' }, 'An unfinished session from earlier was saved as incomplete.') : null,
-      welcome,
-      nextId
-        ? [h('details', { class: 'plan-other', open: chosen !== nextId && !!requested }, h('summary', null, 'Choose a different session'), pickRadios),
-           hint, agreeRow, h('div', { class: 'actions' }, startBtn)]
-        : h('details', { class: 'plan-other', open: !!requested }, h('summary', null, 'Do a session again'),
-            pickRadios, hint, agreeRow, h('div', { class: 'actions' }, startBtn)),
+      resultsReady ? h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: function () { location.href = 'results.html'; } }, 'See your indication')) : null,
+      h('label', { for: 'age', class: 'field-label' }, 'Your age'),
+      h('p', { class: 'muted small' }, 'This changes nothing in the tasks. It is kept with your answers in this browser.'),
+      age, ageNote,
+      modes,
+      fullBox, quickBox,
+      hint,
+      h('label', { class: 'check' }, agree, agreeText),
+      h('div', { class: 'actions' }, startBtn),
       h('div', { class: 'backup-box' },
         h('p', { class: 'small' }, h('strong', null, 'Continuing on a different device or browser? '),
           'Load the backup file you saved at the end of your last session, and this browser picks up where you left off.'),
         SD.backup.loadControl(startScreen, { asPerson: true })),
-      h('p', { class: 'footer-links' }, h('a', { href: 'results.html' }, 'See your indication'), ' · ', h('a', { href: 'researcher.html' }, 'Researcher: view and export saved data'))
+      h('p', { class: 'footer-links' }, h('a', { href: 'results.html' }, 'See your indication'), ' · ', h('a', { href: 'privacy.html' }, 'Privacy'), ' · ', h('a', { href: 'researcher.html' }, 'Researcher: view and export saved data'))
     );
     update();
   }

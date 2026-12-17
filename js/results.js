@@ -47,11 +47,25 @@
   const lensShort = function (id) { return SD.LENSES.find(function (l) { return l.id === id; }).name; };
 
   /*
-   * School systems. The scoring is the same everywhere (four broad directions); a system
-   * only changes what each direction is called and which subjects are given as examples.
+   * What the person is choosing. The scoring is the same for every choice (four broad
+   * directions); a choice only changes what each direction is called and its examples.
    */
   const SYSTEMS = {
-    general: { label: 'Anywhere: broad study directions', unit: 'study direction' },
+    general: { label: 'Broad directions (any age, any country)', unit: 'direction' },
+    degree: {
+      label: 'A university degree or college course', unit: 'family of degrees',
+      notes: { physical: 'Degrees such as engineering, physics, maths, computer science, architecture',
+        life: 'Degrees such as medicine, nursing, biology, pharmacy, environmental science',
+        business: 'Degrees such as economics, business, accounting, finance',
+        humanities: 'Degrees such as law, history, psychology, politics, literature, design' }
+    },
+    work: {
+      label: 'A kind of work, or a career change', unit: 'field of work',
+      notes: { physical: 'Work such as engineering, software, data, energy, manufacturing',
+        life: 'Work such as healthcare, research, farming, conservation',
+        business: 'Work such as finance, management, sales, running a business',
+        humanities: 'Work such as law, teaching, policy, media, design, social work' }
+    },
     india: {
       label: 'India: Class 11 streams', unit: 'Class 11 stream',
       names: { physical: 'Science (PCM)', life: 'Science (PCB)', business: 'Commerce', humanities: 'Humanities' },
@@ -83,6 +97,9 @@
   const SYSTEM_KEY = 'sd.system.v1';
 
   function guessSystem() {
+    const age = SD.store.getAge();
+    if (age === '18-24') return 'degree';
+    if (SD.store.isAdult(age)) return 'work';
     let zone = '';
     try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* ignore */ }
     if (zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta') return 'india';
@@ -109,7 +126,7 @@
       const again = document.getElementById('res-system');
       if (again) again.focus();
     });
-    return h('p', { class: 'res-system' }, h('label', { for: 'res-system' }, 'Where are you choosing? '), select);
+    return h('p', { class: 'res-system' }, h('label', { for: 'res-system' }, 'What are you choosing? '), select);
   }
 
   const dirName = function (p) { const sys = SYSTEMS[currentSystem()]; return (sys.names && sys.names[p.id]) || p.name; };
@@ -124,7 +141,7 @@
       h('h1', { text: 'Your indication' }),
       h('p', { class: 'notice' },
         h('strong', null, 'An indication, not a verdict. '),
-        'This is an unvalidated prototype with no guarantee of correctness. It compares you only with yourself, never with other people, and it should not be used on its own to choose what to study. Talk it over with your family and teachers.')
+        'This is an unvalidated prototype with no guarantee of correctness. It compares you only with yourself, never with other people, and it should not be used on its own to choose what to study or what work to do. Talk it over with people who know you well.')
     ];
 
     const prof = S.profile(all, code);
@@ -141,6 +158,7 @@
       interestSection(prof),
       thinkingSection(prof),
       extrasSection(prof),
+      SD.share ? SD.share.box(currentSystem) : null,
       notIncluded(),
       h('div', { class: 'actions no-print' },
         h('button', { class: 'secondary', onclick: function () { window.print(); } }, 'Print or save as PDF'),
@@ -155,11 +173,17 @@
   }
 
   function coverage(prof) {
-    const names = { S1: 'Session 1', S2: 'Session 2', S3: 'Session 3', S4: 'Session 4' };
+    const names = { S1: 'Session 1', S2: 'Session 2', S3: 'Session 3', S4: 'Session 4', Q: 'the quick version' };
     const used = prof.sessionsUsed.map(function (s) { return names[s.plan] + (s.status === 'complete' ? '' : ' (unfinished)'); });
+    let note = null;
+    if (prof.mode === 'quick') {
+      note = prof.complete
+        ? 'The quick version is one sitting, so it is less precise than the four-session version, and it cannot check memory after a week or whether your interests last.'
+        : 'You did not finish the quick version, so this indication is less certain.';
+    } else if (!prof.complete) note = 'Some sessions are missing or unfinished, so this indication is less certain. The full picture needs all four sessions.';
     return h('section', { class: 'res-section' },
       h('p', null, 'Based on: ' + used.join(', ') + '.'),
-      prof.complete ? null : h('p', { class: 'muted' }, 'Some sessions are missing or unfinished, so this indication is less certain. The full picture needs all four sessions.'));
+      note ? h('p', { class: 'muted' }, note) : null);
   }
 
   /* ---------- Four-Zone Fit Map ---------- */
@@ -307,7 +331,10 @@
         h('li', null, 'No overall score or IQ-style number.'),
         h('li', null, 'No comparison with other people: there are no norms yet.'),
         h('li', null, 'Your open-problem answers, creative tasks and "what do you like doing?" ratings are not scored.'),
-        h('li', null, 'Marks, teachers’ views, careers information and practical things like school options, which all matter for a real choice.')));
+        SD.store.isAdult(SD.store.getAge())
+          ? h('li', null, 'The puzzles were written for ages 13–17. Adults may find some of them easy, which makes clear differences between areas less likely.')
+          : null,
+        h('li', null, 'Your marks or work record, the views of people who know you, careers information, and the practical options open to you, which all matter for a real choice.')));
   }
 
   render();

@@ -1,8 +1,17 @@
-# Study Signals: Sessions 1–4 prototype
+# Study Signals: prototype
 
-A personal, non-commercial project. **No guarantee of correctness.** This is a testing website for students aged 13–17, in any country, who are about to choose what to study next. It gives an **indication** about themselves. It is not a validated assessment, and its results should not be used on their own to choose subjects or a stream.
+A personal, non-commercial project. **No guarantee of correctness.** Puzzles and short stories that give anyone aged 13 or over an **indication** of which broad directions of study or work may suit them best right now, compared only with themselves. It is not a validated assessment, and its results should not be used on their own to choose subjects, a degree or a career.
 
 **Try it:** https://omnikingzeno.github.io/study-signals/ (answers are saved only in your own browser).
+
+## Two versions
+
+The start screen asks for an age band (under-13s cannot take part; the agreement line for 13–17s mentions a parent or guardian) and offers two versions:
+
+* **Quick version (`Q`):** one sitting of about 45 minutes, built from the same tasks: the two memory topics, the Session 1 stories, the forced choice, the logic and shape puzzles, the people-and-decisions puzzles, the memory questions (still at least 20 minutes after reading), and the Session 4 machines with the cause-and-effect questions. Every scored area gets at least 8 answers and an effort rating. It cannot include memory after a week, whether interests last, or the Session 3 topic and persistence measures, and the results page says so.
+* **Full version:** the four sessions described below, over about five weeks.
+
+The indication uses whichever version was taken most recently; the two are never mixed. The tasks were written for ages 13–17, so adults may find some easy, which makes clear differences between areas less likely; the results page tells adults this.
 
 ## What it does
 
@@ -131,7 +140,7 @@ The shape items are generated from a fixed seed in `js/spatial.js`, so each form
 * **Fit map.** Four broad study directions, the same everywhere, each get a Pull level from their lenses and an Ease level from their thinking areas:
   * **Directions and lenses:** physical sciences, engineering and maths use Physical Science; life sciences and health use Life Science; business, economics and finance use Economic and Enterprise; humanities, social sciences and arts use Society/Law and Culture/Design.
   * **Thinking areas:** they are weighted by how many of the direction's subjects the spec's discipline table names. A direction's ease is judged only when areas covering 60% of its weight have data.
-  * **School systems:** a "Where are you choosing?" menu shows each direction under that system's names, without changing the result: broad directions (default), India's Class 11 streams (PCM, PCB, Commerce, Humanities), UK A-levels, IB Diploma Higher Level subjects, or US high-school courses and college majors. The choice is remembered; India or the UK is preselected when the computer's time zone is Indian or British.
+  * **What you are choosing:** a "What are you choosing?" menu shows each direction under that system's names, without changing the result: broad directions, a university degree or college course, a kind of work or career change, India's Class 11 streams (PCM, PCB, Commerce, Humanities), UK A-levels, IB Diploma Higher Level subjects, or US high-school courses and college majors. The choice is remembered. Until one is made, 18–24s see degrees, older adults see kinds of work, and others see India or the UK when the computer's time zone is Indian or British, or broad directions otherwise.
   * **Zones:** Flow, Stretch, Toolkit and Low signal right now, plus in-between labels when one axis is about average.
   * **Spatial safeguard:** shape puzzles alone can never make a direction's ease "low".
 * **Never shown:** an overall score or IQ-style number.
@@ -161,7 +170,7 @@ Then open <http://localhost:8000>.
 
 ## Where the data goes
 
-Sessions are saved in the browser's local storage **on this device only**. Nothing is sent anywhere. Because of that, later sessions can link to earlier ones (for the 1-week delays, the Session 3 topics and the Session 4 open-problem revisit) only when they were done in the same browser.
+Sessions are saved in the browser's local storage **on this device only**. Nothing is sent anywhere unless an adult chooses to share (see "Sharing data" below). Because of that, later sessions can link to earlier ones (for the 1-week delays, the Session 3 topics and the Session 4 open-problem revisit) only when they were done in the same browser.
 
 ### Backup files (moving between devices)
 
@@ -189,12 +198,36 @@ In the CSV:
 
 Clearing the browser's site data also deletes the sessions, so download a copy after each testing round.
 
+## Sharing data (adults only)
+
+Adults (18+) can send their data, anonymously, to a Google Sheet owned by the project owner, from a box on the results page. The rules are in [privacy.html](privacy.html):
+
+* **Opt-in only:** nothing is sent until the person ticks a consent box and presses the button. Under-18s see a short note instead of the box, and the sheet script refuses under-18 data as well.
+* **What is sent:** the age band, what the person is choosing, a random person ID and a random share ID, and their sessions with typed text replaced by word counts (`text` and `earlierText` become `textWords` and `earlierTextWords`). Screen size and any code typed in older versions are removed.
+* **Deletion:** the results page shows the person ID after sharing. Deleting every row with that ID in the sheet removes their data.
+* **Switching it off:** the box only appears when `shareUrl` in `js/config.js` is set. It is empty by default.
+
+### Collecting shared data
+
+1. Create a new Google Sheet, then open **Extensions → Apps Script**.
+2. Replace the code there with the whole of [`tools/google-apps-script.gs`](tools/google-apps-script.gs), and save.
+3. Choose **Deploy → New deployment**, type **Web app**, *Execute as* **Me**, *Who has access* **Anyone**, then **Deploy** and allow access when Google asks.
+4. Copy the web app URL (it ends in `/exec`) into `js/config.js` as `shareUrl`, then push the change.
+5. Each shared session arrives as one row in the sheet's `shares` tab. To analyse it, download that tab as CSV (**File → Download → Comma-separated values**) and load it on the researcher page, which reads the CSV straight into its tables and exports.
+
+The web app URL is public once it is in `config.js`, so anyone could send data to it. The script only accepts Study Signals data from adult age bands, limits its size, and stores values as plain text, but treat the sheet as unverified data.
+
 ## Files
 
 | File | Purpose |
 | :--- | :--- |
 | `index.html` | Session page |
-| `researcher.html` | View, export and delete saved data |
+| `privacy.html` | What is stored and what sharing sends |
+| `js/content-quick.js` | The quick version's plan, built from existing tasks |
+| `js/config.js` | Settings (`shareUrl` for sharing) |
+| `js/share.js` | The adults-only share box and the clean-up of shared data |
+| `tools/google-apps-script.gs` | Receives shared data into a Google Sheet |
+| `researcher.html` | View, export and delete saved data; load backup files or the shared-data CSV |
 | `js/content.js` | Lenses, effort scale, Session 1 content (stories 1–4, logic puzzles, M1, M2) and the Session 1 plan |
 | `js/content-s2.js` | Session 2 content (stories 5–8, M3, 1-week questions, forced choice, open problem, judgment) and the Session 2 plan |
 | `js/content-s3.js` | Session 3 content: topic packs for the 6 lenses, logic puzzle templates (Form B), machines, pattern puzzles, M3 1-week questions, and the Session 3 plan |
