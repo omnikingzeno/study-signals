@@ -8,5 +8,5 @@
 window.SD = window.SD || {};
 
 SD.CONFIG = {
-  shareUrl: ''
+  shareUrl: 'https://script.google.com/macros/s/AKfycbwQfkou4gTJi9S5tDxyu-fukJeQjXPdc5d1qFWRkGVpcz8LQmjSSTzrWSs5-aAigfvt/exec'
 };
